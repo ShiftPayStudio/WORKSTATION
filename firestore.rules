@@ -52,7 +52,8 @@ service cloud.firestore {
         allow create: if signedIn() && (
           (isOwner() && request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
            request.resource.data.role == "owner" &&
-           get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid) ||
+           request.auth.token.email == "haiqalmubin27@gmail.com" &&
+           get(/databases/$(database)/documents/companies/$(companyId)).data.ownerEmail == "haiqalmustaqim261@gmail.com") ||
           (isCompanyOwner(companyId) && request.resource.data.role in ["staff", "viewer"]) ||
           (request.auth.uid == userId &&
            request.resource.data.uid == request.auth.uid &&
