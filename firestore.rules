@@ -17,6 +17,10 @@ service cloud.firestore {
       allow read: if isOwner() || (signedIn() && request.auth.uid == userId);
       allow create, update, delete: if isOwner();
     }
+    match /equipment_records/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
     match /inventory/{id} {
       allow read, create, update: if activeMember();
       allow delete: if isOwner();
