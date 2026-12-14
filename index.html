@@ -12,6 +12,19 @@
 <section class="page active" id="loginPage"><div class="login-card"><div class="mark" style="margin:auto">W</div><h2>USER LOGIN</h2><p class="muted" style="text-align:center">Secure access to WORKSTATION</p><form id="loginForm"><div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" id="loginBtn">LOGIN</button></form><p class="hint">Existing users sign in with their company account.</p><button class="btn" type="button" id="openCompanyRegister" style="width:100%;margin-top:12px">＋ REGISTER YOUR COMPANY</button><div id="loginError" class="notice" hidden></div></div></section>
 <section class="page" id="homePage">
 <div class="home-hero"><div class="home-hero-copy"><span class="eyebrow">WORKSTATION · OIL & GAS OPERATIONS</span><h2>TOOLS & EQUIPMENT<br>MANAGEMENT</h2><p>Centralised workspace for equipment movement, records and inventory control.</p></div><div class="home-hero-mark">W</div></div>
+<div class="panel" id="planPanel" style="margin-top:14px;border-color:#b9954b">
+ <div class="section-head" style="margin-bottom:10px"><div><span class="eyebrow">WORKSTATION PLANS</span><h2 style="font-size:20px;margin-top:5px">YOUR WORKSPACE PLAN</h2><p id="planCompanyName">Company workspace</p></div><span class="pill" id="currentPlanBadge">BASIC · FREE</span></div>
+ <div class="grid">
+  <div class="stat" style="width:100%"><span class="muted">BASIC DAILY ITEM USAGE</span><b id="dailyQuotaCount">— / 4</b><span class="hint" id="dailyQuotaReset">Loading today's usage…</span></div>
+  <div class="stat" style="width:100%"><span class="muted">PREMIUM STATUS</span><b style="font-size:16px">Not activated</b><span class="hint">No payment is enabled. Your data and current modules remain available.</span></div>
+ </div>
+ <div class="notice" id="quotaNotice">Basic plan: up to 4 new master inventory items per company per Malaysia calendar day. Editing existing items and Equipment Movement records are not counted. This is a temporary in-app limit and is not yet server-enforced.</div>
+ <div class="grid">
+  <div class="menu-card" style="min-height:0"><strong>PROFESSIONAL · PROPOSED RM99/month</strong><span>Team management, audit history, QR asset labels, return reminders, maintenance schedules and reports.</span></div>
+  <div class="menu-card" style="min-height:0"><strong>ENTERPRISE · PROPOSED RM199/month</strong><span>Multiple locations, project-level access, stock transfers, approvals and consolidated reporting.</span></div>
+ </div>
+ <p class="hint" style="margin:10px 0 0">Prices and Premium benefits are proposals only. No subscription or charge is active.</p>
+</div>
 <div class="home-global-search"><div class="home-search-label"><span class="eyebrow">QUICK FIND</span><span>Search any tool, equipment, oil or stock</span></div><div class="home-search-row"><input id="globalSearchInput" class="search" type="search" placeholder="Example: Pipe Wrench, Hydraulic, Hammer..."><button class="btn primary" type="button" onclick="globalSearch()">SEARCH</button></div><div id="globalSearchStatus" class="hint" aria-live="polite">Type a keyword to jump directly to its record.</div></div>
 <div class="home-section"><div class="home-section-head"><div><span class="eyebrow">OPERATIONS</span><h3>MOVEMENT & RECORDS</h3></div><span class="home-section-count">02 MODULES</span></div><div class="menu-grid home-grid">
 <button class="menu-card home-card" onclick="showPage('movementPage')"><span class="home-card-icon">⇄</span><span class="home-card-copy"><strong>Equipment Movement</strong><span>Record borrower, equipment photos and delivery details.</span></span><span class="home-card-arrow">↗</span></button>
@@ -129,7 +142,7 @@ $('profilePhotoInput').onchange=async()=>{const file=$('profilePhotoInput').file
 async function compressProfilePhoto(file){const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=raw});const size=256,scale=Math.min(1,size/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.65)}
 $('profileSave').onclick=async()=>{if(!activeMember())return;const btn=$('profileSave');btn.disabled=true;$('profileStatus').textContent='Saving…';try{await setDoc(doc(db,'member_profiles',currentUser.uid),{company:$('profileCompany').value.trim(),phone:$('profilePhone').value.trim(),photo:profilePhotoData,updatedAt:serverTimestamp(),email:currentUser.email||''},{merge:true});renderHeaderAvatar();$('profileStatus').textContent='Profile saved successfully.'}catch(err){$('profileStatus').textContent='Save failed: '+err.message}finally{btn.disabled=false}};
 
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='homePage')refreshBasicQuota();if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList()}
 window.showPage=showPage;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleDateString('en-GB')}
@@ -211,7 +224,7 @@ async function saveConsumable(event){
  const data={name:$('consumableName').value.trim(),quantity,unit:'PCS',note:$('consumableNote').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  if(!data.name)return alert('Masukkan nama consumable.');
  const btn=$('consumableSaveBtn');btn.disabled=true;
- try{if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});closeConsumableForm();await loadConsumables();alert('Consumable berjaya disimpan.')}
+ try{if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')}
  catch(err){alert('Gagal simpan consumable: '+err.message)}finally{btn.disabled=false}
 }
 async function loadConsumables(){
@@ -255,8 +268,8 @@ async function saveOil(event){
  const btn=$('oilSaveBtn');btn.disabled=true;
  try{
   if(oilEditingId)await updateDoc(companyDoc('oil_register',oilEditingId),data);
-  else await addDoc(companyCollection('oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
-  closeOilForm();$('oilSearch').value='';await loadOilList();alert('Oil berjaya disimpan.');
+  else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}
+  closeOilForm();$('oilSearch').value='';await loadOilList();await refreshBasicQuota();alert('Oil berjaya disimpan.');
  }catch(err){alert('Gagal simpan Oil: '+err.message)}finally{btn.disabled=false}
 }
 window.saveOil=saveOil;
@@ -317,6 +330,49 @@ function renderAssetPhotoPreview(type){
 }
 ['tools','measurement','special'].forEach(type=>$(type+'Photos').addEventListener('change',()=>renderAssetPhotoPreview(type)));
 window.openAssetForm=openAssetForm;window.closeAssetForm=closeAssetForm;
+// Temporary Basic allowance. This reads company-wide creation dates from Firestore,
+ // but is a client-side guard only; it is not tamper-proof until a trusted backend is enabled.
+const BASIC_DAILY_LIMIT=4;
+const malaysiaDayKey=value=>{
+ const date=value?.toDate?value.toDate():(value instanceof Date?value:new Date(value));
+ if(!Number.isFinite(date.getTime()))return '';
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+};
+function malaysiaTodayKey(){return malaysiaDayKey(new Date())}
+function nextMalaysiaMidnight(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-8*60*60*1000);
+}
+async function getBasicDailyUsage(){
+ if(!activeMember())return 0;
+ const collections=['tool_measurement','consumables','oil_register'];
+ const snaps=await Promise.all(collections.map(name=>getDocs(companyCollection(name))));
+ const today=malaysiaTodayKey();
+ return snaps.reduce((total,snap)=>total+snap.docs.filter(d=>malaysiaDayKey(d.data().createdAt)===today).length,0);
+}
+function renderBasicQuota(used){
+ const count=$('dailyQuotaCount'),reset=$('dailyQuotaReset');
+ if(count)count.textContent=Math.min(used,BASIC_DAILY_LIMIT)+' / '+BASIC_DAILY_LIMIT;
+ if(reset)reset.textContent='Resets at 12:00 AM (Malaysia time)';
+ const notice=$('quotaNotice');
+ if(notice)notice.textContent=used>=BASIC_DAILY_LIMIT
+  ?'Daily Basic allowance reached. Existing records remain available and editable. You can add new inventory items again after midnight Malaysia time. This is a temporary in-app control, not server-enforced.'
+  :'Basic plan: '+used+' of '+BASIC_DAILY_LIMIT+' new inventory items used today. Tools, Measurement, Special Tools, Consumables and Oil List count as inventory. Edits and Equipment Movement records do not count. Temporary in-app control only.';
+}
+async function refreshBasicQuota(){
+ try{const used=await getBasicDailyUsage();renderBasicQuota(used);return used}
+ catch(err){if($('dailyQuotaCount'))$('dailyQuotaCount').textContent='Unavailable';if($('dailyQuotaReset'))$('dailyQuotaReset').textContent='Could not load usage';return null}
+}
+async function canCreateBasicItem(){
+ const used=await getBasicDailyUsage();
+ renderBasicQuota(used);
+ if(used>=BASIC_DAILY_LIMIT){
+  alert('Had harian Basic telah dicapai (4 item baharu). Rekod lama masih boleh dilihat dan diedit. Cuba tambah item semula selepas 12:00 AM waktu Malaysia.');
+  return false;
+ }
+ return true;
+}
 async function saveAsset(event,type){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
  const keys=type==='measurement'?['Name','Serial','Model','Brand','Range','Condition','CalibrationDate','DueDate']:['Name','Serial','Model','Brand','Condition'];
@@ -327,8 +383,8 @@ async function saveAsset(event,type){
   if(data.photos.reduce((n,p)=>n+p.length*.75,0)>700000)throw Error('Jumlah gambar melebihi 700 KB untuk satu rekod.');
   const id=assetEditing[type];
   if(id)await updateDoc(companyDoc('tool_measurement',id),data);
-  else await addDoc(companyCollection('tool_measurement'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
-  closeAssetForm(type);await loadAssetRows();alert('Rekod berjaya disimpan.');
+  else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('tool_measurement'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}
+  closeAssetForm(type);await loadAssetRows();await refreshBasicQuota();alert('Rekod berjaya disimpan.');
  }catch(err){alert('Gagal simpan: '+err.message)}
 }
 window.saveAsset=saveAsset;
