@@ -8,7 +8,12 @@ on:
       - 'android/**'
       - '.github/workflows/build-apk.yml'
 permissions:
-  contents: read
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: workstation-android-build
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,9 +31,31 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle -p android assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: WORKSTATION-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish APK into website downloads
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/WORKSTATION.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/WORKSTATION.apk
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish latest WORKSTATION Android APK"
+            git push
+          fi
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website with APK
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+      - name: Deploy website and APK
+        id: deployment
+        uses: actions/deploy-pages@v4
