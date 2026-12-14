@@ -18,10 +18,11 @@ Gold + Black, mobile-first inventory and oil-stock workspace for field, workshop
 The web client uses the registered Firebase Web App configuration. Firebase web API keys identify the project and are not passwords. Never commit passwords, OTPs, private keys or service-account JSON.
 
 ## Roles
-- Owner UID is fixed in the client and Firestore rules.
-- Viewer accounts must first exist in Firebase Authentication. The Owner then creates `users/{uid}` with `{ "role": "viewer", "active": true }`.
-- Owner: read, create, edit and delete.
-- Active Viewer: read, create and edit; delete is denied by Firestore rules.
+- **Owner**: read, create, edit and delete all records.
+- **Staff / Viewer**: read, create and edit records; delete is denied by Firestore rules.
+- **Public Viewer**: no sign-in; can only read a published snapshot through its unique share link. The shared snapshot cannot modify source records.
+- Staff accounts must first exist in Firebase Authentication. The Owner then creates `users/{uid}` with `{ "role": "staff", "active": true }`. Legacy `{ "role": "viewer", "active": true }` profiles are also accepted as Staff permissions.
+- Edits made through the shared save helper write a before-edit snapshot to `activity_logs`; this is an audit aid, not a tamper-proof immutable ledger.
 
 ## Important setup
 1. In Firebase Console, ensure Email/Password Authentication is enabled.
