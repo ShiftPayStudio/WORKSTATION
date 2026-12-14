@@ -37,6 +37,19 @@ jobs:
           test -n "$KEYSTORE_BASE64" || (echo "Missing WORKSTATION_KEYSTORE_BASE64 secret" && exit 1)
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
 
+      - name: Check keystore alias
+        env:
+          STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.WORKSTATION_KEY_ALIAS }}
+        run: |
+          echo "Alias yang tersedia dalam keystore:"
+          keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD"
+          if ! keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD" | grep -Fq "$KEY_ALIAS"; then
+            echo "ERROR: WORKSTATION_KEY_ALIAS tidak sepadan dengan alias dalam keystore."
+            exit 1
+          fi
+          echo "Alias secret sepadan."
+
       - name: Build signed release APK
         env:
           WORKSTATION_STORE_FILE: release-keystore.jks
