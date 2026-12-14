@@ -79,6 +79,72 @@ function openPhotos(photos){$('modalPhotos').innerHTML='';(photos||[]).forEach(s
 function editRecord(r){editingId=r.id;oldPhotos=[...(r.photos||[])];selectedFiles=[];$('borrowDate').value=r.borrowDate||'';$('borrower').value=r.borrower||'';$('deliveryDate').value=r.deliveryDate||'';$('sender').value=r.sender||'';$('toolsList').innerHTML='';(r.tools||[]).forEach(addTool);if(!r.tools?.length)addTool();$('photos').value='';renderPreviews();$('saveBtn').textContent='Update Record';showPage('movementPage')}
 async function removeRecord(id){if(role!=='owner'||!confirm('Delete this record permanently?'))return;try{await deleteDoc(doc(db,'equipment_records',id));await loadRecords()}catch(err){alert('Delete gagal: '+err.message)}}
 $('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(collection(db,'shared_views'));const batch=writeBatch(db);batch.set(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(const r of records){batch.set(doc(db,'shared_views',shareRef.id,'records',r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||''})}await batch.commit();const link=location.origin+location.pathname+'?share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
+
+let assetRows=[],assetEditing={tools:null,measurement:null},assetOldPhotos={tools:[],measurement:[]};
+function openAssetForm(type,id=null){
+ if(!activeMember())return alert('Sila login semula.');
+ $(type+'AssetForm').hidden=false;assetEditing[type]=id;assetOldPhotos[type]=[];
+ const row=id?assetRows.find(x=>x.id===id):null;
+ const keys=type==='tools'?['Name','Serial','Model','Brand','Condition']:['Name','Serial','Model','Brand','Range','Condition','CalibrationDate','DueDate'];
+ keys.forEach(k=>{const el=$(type+k);if(el)el.value=row?(row[k.charAt(0).toLowerCase()+k.slice(1)]||''):''});
+ if(row)assetOldPhotos[type]=row.photos||[];
+ $(type+'Photos').value='';renderAssetPhotoPreview(type);
+ $(type+'FormTitle').textContent=(id?'EDIT ':'ADD ')+(type==='tools'?'TOOL':'MEASUREMENT');
+ $(type+'SaveBtn').textContent=id?'Update':'Save';
+}
+function closeAssetForm(type){$(type+'AssetForm').hidden=true;$(type+'AssetForm').reset();assetEditing[type]=null;assetOldPhotos[type]=[];$(type+'PhotoPreview').innerHTML=''}
+function renderAssetPhotoPreview(type){
+ const box=$(type+'PhotoPreview');box.innerHTML='';
+ assetOldPhotos[type].forEach(src=>{const im=document.createElement('img');im.src=src;box.append(im)});
+ [...$(type+'Photos').files].forEach(file=>{const im=document.createElement('img');im.src=URL.createObjectURL(file);box.append(im)});
+}
+['tools','measurement'].forEach(type=>$(type+'Photos').addEventListener('change',()=>renderAssetPhotoPreview(type)));
+window.openAssetForm=openAssetForm;window.closeAssetForm=closeAssetForm;
+async function saveAsset(event,type){
+ event.preventDefault();if(!activeMember())return alert('Sila login semula.');
+ const keys=type==='tools'?['Name','Serial','Model','Brand','Condition']:['Name','Serial','Model','Brand','Range','Condition','CalibrationDate','DueDate'];
+ const data={type,photos:[...assetOldPhotos[type]],updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ keys.forEach(k=>data[k.charAt(0).toLowerCase()+k.slice(1)]=$(type+k).value.trim());
+ try{
+  for(const file of [...$(type+'Photos').files])data.photos.push(await compressImage(file));
+  if(data.photos.reduce((n,p)=>n+p.length*.75,0)>700000)throw Error('Jumlah gambar melebihi 700 KB untuk satu rekod.');
+  const id=assetEditing[type];
+  if(id)await updateDoc(doc(db,'tool_measurement',id),data);
+  else await addDoc(collection(db,'tool_measurement'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+  closeAssetForm(type);await loadAssetRows();alert('Rekod berjaya disimpan.');
+ }catch(err){alert('Gagal simpan: '+err.message)}
+}
+window.saveAsset=saveAsset;
+async function loadAssetRows(){
+ if(!activeMember())return;
+ try{const snap=await getDocs(collection(db,'tool_measurement'));assetRows=snap.docs.map(d=>({id:d.id,...d.data()}));renderAssetTable('tools');renderAssetTable('measurement')}
+ catch(err){['tools','measurement'].forEach(t=>$(t+'AssetBody').innerHTML='<tr><td colspan="10">Gagal memuatkan: '+esc(err.message)+'</td></tr>')}
+}
+function calibrationStatus(due){
+ if(!due)return {label:'NO DUE DATE'};
+ const today=new Date();today.setHours(0,0,0,0);const target=new Date(due+'T00:00:00');const days=Math.ceil((target-today)/86400000);
+ if(days<0)return {label:'OVERDUE'};
+ if(days===0)return {label:'DUE TODAY'};
+ if(days<=3)return {label:'DUE IN '+days+' DAY'+(days===1?'':'S')};
+ return {label:'CALIBRATED'};
+}
+function renderAssetTable(type){
+ const rows=assetRows.filter(r=>r.type===type).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+ const q=$(type+'Search').value.toLowerCase(),list=rows.filter(r=>[r.name,r.serial,r.model,r.brand,r.range].join(' ').toLowerCase().includes(q));
+ $(type+'Count').textContent=rows.length;const body=$(type+'AssetBody');body.innerHTML='';
+ if(!list.length){body.innerHTML='<tr><td colspan="'+(type==='tools'?8:10)+'" style="text-align:center;padding:25px">No records yet.</td></tr>';return}
+ list.forEach((r,i)=>{
+  const tr=document.createElement('tr'),photo=r.photos?.[0];
+  if(type==='tools')tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.name)+'</b></td><td></td><td>'+esc(r.serial||'—')+'</td><td>'+esc(r.model||'—')+'</td><td>'+esc(r.brand||'—')+'</td><td>'+esc(r.condition||'—')+'</td><td></td>';
+  else tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.name)+'</b></td><td></td><td>'+esc(r.serial||'—')+'</td><td>'+esc([r.model,r.brand].filter(Boolean).join(' / ')||'—')+'</td><td>'+esc(r.range||'—')+'</td><td>'+fmt(r.calibrationDate)+'</td><td>'+fmt(r.dueDate)+'</td><td>'+calibrationStatus(r.dueDate).label+'</td><td></td>';
+  if(photo){const im=document.createElement('img');im.className='thumb';im.src=photo;im.onclick=()=>openPhotos(r.photos);tr.children[2].append(im);const count=document.createElement('small');count.className='muted';count.textContent=(r.photos||[]).length+' photo(s)';tr.children[2].append(count)}else tr.children[2].textContent='—';
+  const action=tr.lastElementChild,edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openAssetForm(type,r.id);action.append(edit);
+  if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeAsset(r.id);action.append(del)}
+  body.append(tr);
+ });
+}
+async function removeAsset(id){if(role!=='owner'||!confirm('Remove this item permanently?'))return;try{await deleteDoc(doc(db,'tool_measurement',id));await loadAssetRows()}catch(err){alert('Remove gagal: '+err.message)}}
+$('toolsSearch').oninput=()=>renderAssetTable('tools');$('measurementSearch').oninput=()=>renderAssetTable('measurement');
 async function loadShared(){showPage('sharedPage');try{const id=new URLSearchParams(location.search).get('share');const parent=await getDoc(doc(db,'shared_views',id));if(!parent.exists()||parent.data().public!==true)throw Error('Shared link tidak sah atau telah dipadam.');const snap=await getDocs(collection(db,'shared_views',id,'records'));const body=$('sharedBody');body.innerHTML='';const sharedRecords=snap.docs.map(d=>d.data()).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||'')));sharedRecords.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td>';['NO.','DATE & BORROWER','PHOTO','TOOLS LIST'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));const pc=tr.children[2];if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);pc.append(im);const c=document.createElement('small');c.textContent=r.photos.length+' photo(s)';pc.append(c)}body.append(tr)});if(!snap.size)body.innerHTML='<tr><td colspan="5">No records in this share.</td></tr>'}catch(err){$('sharedBody').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
 if(isSharedRoute){ $('loginPage').classList.remove('active');$('rolePill').textContent='SHARED VIEWER · READ ONLY';$('logoutBtn').hidden=true;loadShared()}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
