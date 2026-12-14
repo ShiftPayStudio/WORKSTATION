@@ -8,7 +8,7 @@ on:
       - 'android/**'
       - '.github/workflows/build-apk.yml'
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -37,19 +37,10 @@ jobs:
           name: WORKSTATION-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish APK into website downloads
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare website download
         run: |
           mkdir -p downloads
           cp android/app/build/outputs/apk/debug/app-debug.apk downloads/WORKSTATION.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads/WORKSTATION.apk
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish latest WORKSTATION Android APK"
-            git push
-          fi
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload website with APK
