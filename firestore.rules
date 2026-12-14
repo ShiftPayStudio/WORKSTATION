@@ -43,6 +43,10 @@ service cloud.firestore {
       allow create: if activeMember();
       allow update, delete: if isOwner();
     }
+    match /tool_measurement/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
     match /activity_logs/{id} {
       allow read, create: if activeMember();
       allow update, delete: if false;
