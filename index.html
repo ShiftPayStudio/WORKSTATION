@@ -1,32 +1,93 @@
 <!doctype html>
 <html lang="ms">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090c0b">
-<meta name="application-name" content="WORKSTATION">
-<meta name="description" content="WORKSTATION Oil & Gas">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>WORKSTATION | Oil & Gas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090c0b"><meta name="application-name" content="WORKSTATION">
+<title>WORKSTATION | Tools & Equipment</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#090c0b;--gold:#d8b45b;--gold2:#f0d68c;--text:#f3f3ed;--muted:#98a49c}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 78% -12%,#4c4024 0,transparent 34%),linear-gradient(145deg,#090c0b,#101713 58%,#090c0b);color:var(--text);font-family:'DM Sans',sans-serif;display:grid;place-items:center;padding:24px}
-main{width:min(100%,560px);text-align:center;padding:44px 24px;border:1px solid #594b2d;border-radius:24px;background:linear-gradient(145deg,#111715eF,#0b100eee);box-shadow:0 24px 90px #0008}
-.mark{width:62px;height:62px;margin:0 auto 20px;border-radius:18px;background:linear-gradient(145deg,#f2d98e,#a77b2c);color:#17140b;display:grid;place-items:center;font:800 25px Manrope;box-shadow:0 7px 24px #c49b3b35}
-h1{font:800 clamp(25px,7vw,36px) Manrope;letter-spacing:3px;margin:0}
-p{color:var(--gold2);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin:12px 0 0}
+:root{color-scheme:dark;--bg:#090c0b;--panel:#111815;--panel2:#19211c;--line:#514326;--gold:#d8b45b;--gold2:#f0d68c;--text:#f3f3ed;--muted:#9da79f;--green:#8ec9a2;--red:#df8b7e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#4c4024 0,transparent 30%),linear-gradient(145deg,#090c0b,#101713 58%,#090c0b);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1200px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 18px;border-bottom:1px solid #514326}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#f2d98e,#a77b2c);display:grid;place-items:center;color:#17140b;font:800 22px Manrope}.brand h1{font:800 18px Manrope;letter-spacing:2px;margin:0;color:var(--gold2)}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}.top-actions{display:flex;gap:8px;align-items:center}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--gold2);font-size:12px}.btn{border:1px solid var(--line);background:#1a211c;color:var(--gold2);padding:11px 15px;border-radius:11px;font-weight:700}.btn.primary{background:linear-gradient(135deg,#f0d68c,#bd9140);color:#17140b;border:0}.btn.ghost{background:transparent}.btn.danger{color:#ffc1b8;border-color:#70463f}.btn:disabled{opacity:.45;cursor:not-allowed}.page{display:none;padding:22px 0 40px}.page.active{display:block}.hero{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#0b100eeF,#0b100e99),url('https://images.unsplash.com/photo-1513828583688-c52646e2a309?auto=format&fit=crop&w=1600&q=80') center/cover;padding:30px;min-height:190px;display:flex;flex-direction:column;justify-content:center}.eyebrow{font-size:10px;letter-spacing:2.5px;color:var(--gold2);font-weight:700}.hero h2{font:800 clamp(25px,5vw,38px) Manrope;margin:9px 0 6px}.hero p{color:#c2c7bd;margin:0;max-width:580px}.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.menu-card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#151d18,#0e1411);padding:22px;text-align:left;color:var(--text);min-height:120px}.menu-card .ico{font-size:24px;color:var(--gold);margin-bottom:12px}.menu-card strong{display:block;font:700 16px Manrope}.menu-card span{color:var(--muted);font-size:12px;display:block;margin-top:6px}.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.section-head h2{font:800 clamp(22px,4vw,30px) Manrope;margin:0;color:var(--gold2)}.section-head p{margin:5px 0 0;color:var(--muted);font-size:13px}.panel{background:linear-gradient(145deg,#141c17,#0e1411);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:15px}.panel h3{font:700 14px Manrope;letter-spacing:.7px;color:var(--gold2);margin:0 0 14px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:#d4d0c3;font-weight:700;letter-spacing:.5px}.field input,.field textarea,.search{width:100%;border:1px solid #3d493f;background:#0b100d;color:var(--text);border-radius:10px;padding:12px;outline:none}.field input:focus,.field textarea:focus,.search:focus{border-color:var(--gold)}.field input[type=file]{padding:10px}.field textarea{min-height:70px;resize:vertical}.hint{font-size:11px;color:var(--muted)}.tools-list{display:grid;gap:8px}.tool-row{display:grid;grid-template-columns:35px 1fr 38px;gap:8px;align-items:center}.tool-num{color:var(--gold2);font-weight:800;text-align:center}.tool-row input{width:100%;border:1px solid #3d493f;background:#0b100d;color:var(--text);border-radius:9px;padding:10px}.remove-tool{border:1px solid #70463f;color:#ffc1b8;background:transparent;border-radius:9px;padding:9px}.preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:10px}.preview-grid img{width:100%;height:88px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:15px}.stat{background:#18211b;border:1px solid var(--line);border-radius:13px;padding:14px}.stat small{color:var(--muted);font-size:10px;letter-spacing:1px}.stat b{display:block;color:var(--gold2);font:800 25px Manrope;margin-top:5px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px;background:#101713}.table-wrap table{border-collapse:collapse;width:100%;min-width:1020px;font-size:12px}.table-wrap th,.table-wrap td{padding:12px 10px;border-bottom:1px solid #303b32;text-align:left;vertical-align:top}.table-wrap th{background:#20291f;color:var(--gold2);font-size:10px;letter-spacing:.7px;position:sticky;top:0}.table-wrap tr:last-child td{border-bottom:0}.thumb{width:74px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block;cursor:pointer}.photo-count{font-size:10px;color:var(--gold2);margin-top:5px}.tool-list-cell{min-width:150px;white-space:pre-line;line-height:1.65}.muted{color:var(--muted)}.action-row{display:flex;gap:7px;flex-wrap:wrap}.small-btn{padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#1b241e;color:var(--gold2);font-size:11px}.empty{text-align:center;color:var(--muted);padding:35px 12px}.notice{padding:12px 14px;border-radius:11px;background:#302816;border:1px solid #786238;color:#f0d68c;font-size:12px;line-height:1.5;margin:12px 0}.login-card{max-width:430px;margin:35px auto;border:1px solid var(--line);border-radius:20px;background:#111815;padding:25px}.login-card .mark{margin:0 auto 14px;width:55px;height:55px}.login-card h2{text-align:center;color:var(--gold2);font:800 23px Manrope;margin:0}.login-card p{text-align:center;color:var(--muted);font-size:12px;margin:7px 0 20px}.login-card .field{margin-bottom:13px}.login-card .btn{width:100%}.footer{padding:20px 0;color:#718078;font-size:10px;text-align:center}.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}.modal-box{background:#111815;border:1px solid var(--line);border-radius:16px;padding:18px;width:min(100%,560px);max-height:90vh;overflow:auto}.modal-box h3{color:var(--gold2);margin:0 0 14px}.modal-box img{max-width:100%;max-height:65vh;display:block;margin:auto;border-radius:10px}
+@media(max-width:700px){.shell{padding:12px}.top{align-items:flex-start}.brand h1{font-size:15px}.top-actions{flex-wrap:wrap;justify-content:flex-end}.menu-grid{grid-template-columns:1fr}.hero{padding:22px;min-height:170px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.section-head{flex-direction:column}.section-head .btn{width:100%}.panel{padding:14px}.stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<main aria-label="WORKSTATION">
-<div class="mark">W</div>
-<h1>WORKSTATION</h1>
-<p>Oil &amp; Gas</p>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">W</div><div><h1>WORKSTATION</h1><small>TOOLS & EQUIPMENT MANAGEMENT</small></div></div>
+ <div class="top-actions"><span class="pill" id="rolePill">PREVIEW DESIGN</span><button class="btn ghost" id="loginToggle">User Login</button></div>
+</header>
+<main>
+<section class="page active" id="homePage">
+ <div class="hero"><span class="eyebrow">OIL & GAS OPERATIONS</span><h2>TOOLS & EQUIPMENT</h2><p>Movement records and equipment reference storage.</p></div>
+ <div class="menu-grid">
+  <button class="menu-card" onclick="showPage('movementPage')"><div class="ico">⇄</div><strong>Equipment Movement</strong><span>Create a new borrower, photo and delivery record.</span></button>
+  <button class="menu-card" onclick="showPage('storagePage')"><div class="ico">▤</div><strong>Record Storage</strong><span>View all Tools & Equipment records together in one master register.</span></button>
+ </div>
+ <div class="notice">Paparan ini ialah reka bentuk awal. Sambungan login Firebase dan simpanan cloud akan diaktifkan selepas konfigurasi Firebase Web App dimasukkan.</div>
+</section>
+<section class="page" id="loginPage">
+ <div class="login-card"><div class="mark">W</div><h2>USER LOGIN</h2><p>Secure access to WORKSTATION</p>
+  <div class="field"><label>EMAIL ADDRESS</label><input type="email" placeholder="Enter email address" disabled></div>
+  <div class="field"><label>PASSWORD</label><input type="password" placeholder="Enter password" disabled></div>
+  <button class="btn primary" disabled>LOGIN</button>
+  <div class="notice">Firebase authentication belum disambungkan. Borang ini ialah reka bentuk login sahaja buat masa ini.</div>
+  <button class="btn ghost" style="width:100%" onclick="showPage('homePage')">BACK</button>
+ </div>
+</section>
+<section class="page" id="movementPage">
+ <div class="section-head"><div><h2>Equipment Movement</h2><p>Enter movement details and save them as one record.</p></div><button class="btn ghost" onclick="showPage('homePage')">← Home</button></div>
+ <form id="movementForm">
+  <div class="panel"><h3>ROW 1 — BORROWER INFORMATION</h3><div class="form-grid">
+   <div class="field"><label>DATE / TIME</label><input id="borrowDate" type="datetime-local" required></div>
+   <div class="field"><label>BORROWER NAME</label><input id="borrower" placeholder="Enter borrower name" required></div>
+  </div></div>
+  <div class="panel"><h3>ROW 2 — EQUIPMENT PHOTOS</h3><div class="field"><label>CHOOSE FILES (MULTIPLE IMAGES)</label><input id="photos" type="file" accept="image/*" multiple><span class="hint">Boleh pilih lebih daripada satu gambar untuk satu rekod.</span><div class="preview-grid" id="photoPreview"></div></div></div>
+  <div class="panel"><h3>TOOLS LIST</h3><div class="tools-list" id="toolsList"></div><div style="margin-top:12px"><button type="button" class="btn" id="addTool">＋ Add Tool</button></div><div class="hint" style="margin-top:9px">Contoh: Pipe Wrench, Hammer, Spanner, Safety Helmet, Safety Harness, Safety Boots, Gloves.</div></div>
+  <div class="panel"><h3>ROW 3 — DELIVERY INFORMATION</h3><div class="form-grid">
+   <div class="field"><label>DATE / TIME DELIVERED</label><input id="deliveryDate" type="datetime-local" required></div>
+   <div class="field"><label>DELIVERED BY / SENDER NAME</label><input id="sender" placeholder="Enter sender name" required></div>
+  </div></div>
+  <div class="notice">Preview sahaja: simpanan rekod sebenar ke cloud akan diaktifkan selepas Firebase disambungkan.</div>
+  <div class="action-row"><button class="btn primary" type="submit">Save Record</button><button class="btn ghost" type="reset" id="resetForm">Clear Form</button></div>
+ </form>
+</section>
+<section class="page" id="storagePage">
+ <div class="section-head"><div><h2>Tools & Equipment</h2><p>MASTER RECORD STORAGE · All movement records in one register</p></div><div class="action-row"><button class="btn ghost" onclick="showPage('homePage')">← Home</button><button class="btn primary" id="shareAll">↗ Share All Tools & Equipment</button></div></div>
+ <div class="stats"><div class="stat"><small>TOTAL RECORDS</small><b id="totalRecords">0</b></div><div class="stat"><small>TOTAL TOOLS</small><b id="totalTools">0</b></div></div>
+ <input class="search" id="searchRecords" placeholder="Search borrower / sender / tools..." style="margin-bottom:12px">
+ <div class="table-wrap"><table><thead><tr><th>NO.</th><th>DATE / TIME & BORROWER</th><th>PHOTO</th><th>TOOLS LIST</th><th>DATE DELIVERED / SENDER</th><th>EDIT</th></tr></thead><tbody id="recordsBody"><tr><td colspan="6" class="empty">No records saved yet.</td></tr></tbody></table></div>
+ <div class="notice">Paparan demo menggunakan storan pada peranti ini sahaja. Jangan gunakan untuk rekod operasi sebenar sehingga Firebase cloud storage dan akses Owner/Staff diaktifkan.</div>
+</section>
 </main>
-</body>
-</html>
+<div class="footer">WORKSTATION · GOLD & BLACK EDITION</div>
+</div>
+<div class="modal" id="imageModal" onclick="this.classList.remove('show')"><div class="modal-box"><h3>Equipment Photos</h3><div id="modalPhotos"></div><p class="hint">Tap outside the image area to close.</p></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let selectedFiles=[];
+let records=[];
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');if(id==='storagePage')renderRecords();window.scrollTo(0,0)}
+$('loginToggle').addEventListener('click',()=>showPage('loginPage'));
+function addTool(value=''){const row=document.createElement('div');row.className='tool-row';const num=document.createElement('span');num.className='tool-num';num.textContent=$('toolsList').children.length+1;const input=document.createElement('input');input.placeholder='Enter tool / equipment name';input.value=value;input.className='tool-input';const del=document.createElement('button');del.type='button';del.className='remove-tool';del.textContent='×';del.onclick=()=>{row.remove();renumberTools()};row.append(num,input,del);$('toolsList').append(row)}
+function renumberTools(){[...$('toolsList').children].forEach((r,i)=>r.querySelector('.tool-num').textContent=i+1)}
+['Pipe Wrench','Hammer','Spanner'].forEach(addTool);
+$('addTool').onclick=()=>addTool();
+$('photos').addEventListener('change',e=>{selectedFiles=[...e.target.files];$('photoPreview').innerHTML='';selectedFiles.forEach(file=>{const img=document.createElement('img');img.src=URL.createObjectURL(file);img.alt=file.name;$('photoPreview').append(img)})});
+function readFile(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}
+$('movementForm').addEventListener('submit',async e=>{e.preventDefault();const tools=[...document.querySelectorAll('.tool-input')].map(x=>x.value.trim()).filter(Boolean);if(!tools.length){alert('Masukkan sekurang-kurangnya satu nama tools.');return}const photos=await Promise.all(selectedFiles.map(readFile));const rec={id:Date.now(),borrowDate:$('borrowDate').value,borrower:$('borrower').value.trim(),photos,tools,deliveryDate:$('deliveryDate').value,sender:$('sender').value.trim()};records.push(rec);try{localStorage.setItem('ws_equipment_preview_records',JSON.stringify(records))}catch(err){alert('Storan browser penuh. Firebase Storage diperlukan untuk simpanan gambar yang banyak.');records.pop();return}e.target.reset();selectedFiles=[];$('photoPreview').innerHTML='';$('toolsList').innerHTML='';['Pipe Wrench','Hammer','Spanner'].forEach(addTool);alert('Rekod demo disimpan pada peranti ini.');showPage('storagePage')});
+try{records=JSON.parse(localStorage.getItem('ws_equipment_preview_records')||'[]')}catch(e){records=[]}
+function fmt(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function renderRecords(){const q=$('searchRecords').value.toLowerCase();const rows=records.filter(r=>(r.borrower+' '+r.sender+' '+r.tools.join(' ')).toLowerCase().includes(q));$('totalRecords').textContent=records.length;$('totalTools').textContent=records.reduce((n,r)=>n+r.tools.length,0);const body=$('recordsBody');body.innerHTML='';if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty">No records saved yet.</td></tr>';return}rows.forEach((r,i)=>{const tr=document.createElement('tr');const cells=[String(i+1).padStart(3,'0'),fmt(r.borrowDate)+'<br><b>'+escapeHtml(r.borrower)+'</b>', '',r.tools.map((t,j)=>(j+1)+'. '+escapeHtml(t)).join('<br>'),fmt(r.deliveryDate)+'<br><b>'+escapeHtml(r.sender)+'</b>',''];tr.innerHTML='<td>'+cells[0]+'</td><td>'+cells[1]+'</td><td></td><td class="tool-list-cell">'+cells[3]+'</td><td>'+cells[4]+'</td><td></td>';const photoCell=tr.children[2];if(r.photos?.length){const img=document.createElement('img');img.className='thumb';img.src=r.photos[0];img.alt='Equipment reference photo';img.onclick=()=>openPhotos(r);photoCell.append(img);const count=document.createElement('div');count.className='photo-count';count.textContent=r.photos.length+' photo(s)';photoCell.append(count)}else photoCell.textContent='No photo';const edit=tr.children[5];const btn=document.createElement('button');btn.className='small-btn';btn.textContent='Edit';btn.onclick=()=>editRecord(r.id);edit.append(btn);body.append(tr)})}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openPhotos(r){$('modalPhotos').innerHTML='';(r.photos||[]).forEach(src=>{const img=document.createElement('img');img.src=src;img.style.marginBottom='10px';$('modalPhotos').append(img)});$('imageModal').classList.add('show')}
+function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;const borrower=prompt('Nama peminjam:',r.borrower);if(borrower===null)return;const sender=prompt('Nama penghantar:',r.sender);if(sender===null)return;const tools=prompt('Senarai tools (satu nama setiap baris):',r.tools.join('\n'));if(tools===null)return;r.borrower=borrower;r.sender=sender;r.tools=tools.split('\n').map(x=>x.trim()).filter(Boolean);localStorage.setItem('ws_equipment_preview_records',JSON.stringify(records));renderRecords()}
+$('searchRecords').addEventListener('input',renderRecords);
+$('shareAll').onclick=()=>{if(!records.length){alert('Belum ada rekod untuk dikongsi.');return}const w=window.open('','_blank');const rows=records.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(fmt(r.borrowDate))+'<br>'+escapeHtml(r.borrower)+'</td><td>'+(r.photos?.length?'<img style="width:90px;height:75px;object-fit:cover" src="'+r.photos[0]+'"><br>'+r.photos.length+' photo(s)':'—')+'</td><td>'+r.tools.map((t,j)=>(j+1)+'. '+escapeHtml(t)).join('<br>')+'</td><td>'+escapeHtml(fmt(r.deliveryDate))+'<br>'+escapeHtml(r.sender)+'</td></tr>').join('');w.document.write('<!doctype html><html><head><title>WORKSTATION Shared Records</title><meta name="viewport" content="width=device-width"><style>body{font:14px Arial;padding:20px}h1{color:#8d6b24}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:8px;text-align:left;vertical-align:top}</style></head><body><h1>TOOLS & EQUIPMENT — ALL RECORDS</h1><table><tr><th>No.</th><th>Date / Borrower</th><th>Photo</th><th>Tools List</th><th>Date Delivered / Sender</th></tr>'+rows+'</table><p>Read-only snapshot · '+new Date().toLocaleString()+'</p></body></html>');w.document.close()};
+$('resetForm').addEventListener('click',()=>{selectedFiles=[];$('photoPreview').innerHTML='';setTimeout(()=>{$('toolsList').innerHTML='';['Pipe Wrench','Hammer','Spanner'].forEach(addTool)},0)});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
