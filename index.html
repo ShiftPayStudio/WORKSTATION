@@ -229,7 +229,7 @@ onAuthStateChanged(auth,async user=>{
   if(user.uid===OWNER_UID){
    role='owner';currentCompanyPlan='developer';currentCompanySubscriptionStatus='active';
    // Link the permanent developer account to the existing company without changing its original owner.
-   const companyMatches=await getDocs(query(collection(db,'companies'),where('ownerEmail','==','haiqalmustaqim261@gmail.com')));
+   const companyMatches=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
    if(companyMatches.size===1){
     const companyDocSnap=companyMatches.docs[0];currentCompanyId=companyDocSnap.id;
     const companyData=companyDocSnap.data();currentCompanyName=companyData.name||'';
