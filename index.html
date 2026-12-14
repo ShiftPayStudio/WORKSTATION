@@ -245,7 +245,7 @@ onAuthStateChanged(auth,async user=>{
   $('rolePill').textContent=role.toUpperCase()+(currentCompanyName?' · '+currentCompanyName:'');$('logoutBtn').hidden=false;$('profileOpen').hidden=false;profilePhotoData='';renderHeaderAvatar();loadProfile();showPage('homePage')
  }catch(err){$('loginError').hidden=false;$('loginError').textContent='Access check failed: '+err.message;await signOut(auth)}
 });
-$('movementForm').onsubmit=async e=>{e.preventDefault();if(!activeMember())return alert('Sila login semula.');const tools=[...document.querySelectorAll('.tool-input')].map(x=>x.value.trim()).filter(Boolean);if(!tools.length)return alert('Masukkan sekurang-kurangnya satu tools.');$('saveBtn').disabled=true;try{const photos=await requirePhotos();const data={borrowDate:$('borrowDate').value,borrower:$('borrower').value.trim(),expectedReturnDate:$('expectedReturnDate').value||'',photos,tools,deliveryDate:$('deliveryDate').value,sender:$('sender').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};if(editingId)await updateDoc(companyDoc('equipment_records',editingId),data);else await addDoc(companyCollection('equipment_records'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});alert('Rekod berjaya disimpan ke Firebase.');resetEditor();showPage('storagePage')}catch(err){alert('Tidak berjaya simpan: '+err.message)}finally{$('saveBtn').disabled=false}};
+$('movementForm').onsubmit=async e=>{e.preventDefault();if(!activeMember())return alert('Sila login semula.');const tools=[...document.querySelectorAll('.tool-input')].map(x=>x.value.trim()).filter(Boolean);if(!tools.length)return alert('Masukkan sekurang-kurangnya satu tools.');$('saveBtn').disabled=true;try{const photos=await requirePhotos();const data={borrowDate:$('borrowDate').value,borrower:$('borrower').value.trim(),expectedReturnDate:$('expectedReturnDate').value||'',photos,tools,deliveryDate:$('deliveryDate').value,sender:$('sender').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};let activityId=editingId;if(editingId)await updateDoc(companyDoc('equipment_records',editingId),data);else{const created=await addDoc(companyCollection('equipment_records'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=created.id;}await window.workstationLogActivity?.(editingId?'movement_updated':'movement_created',(editingId?'Updated':'Created')+' equipment movement for '+data.borrower,{recordId:activityId});alert('Rekod berjaya disimpan ke Firebase.');resetEditor();showPage('storagePage')}catch(err){alert('Tidak berjaya simpan: '+err.message)}finally{$('saveBtn').disabled=false}};
 
 let consumableRows=[],consumableEditingId=null;
 function openConsumableForm(id=null){
@@ -267,7 +267,7 @@ async function saveConsumable(event){
  const data={name:$('consumableName').value.trim(),quantity,minimumQuantity,unit:'PCS',note:$('consumableNote').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  if(!data.name)return alert('Masukkan nama consumable.');
  const btn=$('consumableSaveBtn');btn.disabled=true;
- try{if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')}
+ try{let activityId=consumableEditingId;if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else {if(!(await canCreateBasicItem()))return;const created=await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=created.id;}await window.workstationLogActivity?.(consumableEditingId?'inventory_updated':'inventory_created',(consumableEditingId?'Updated':'Created')+' consumable: '+data.name,{recordId:activityId});closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')}
  catch(err){alert('Gagal simpan consumable: '+err.message)}finally{btn.disabled=false}
 }
 async function loadConsumables(){
@@ -284,7 +284,7 @@ function renderConsumables(){
  const action=tr.lastElementChild,edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openConsumableForm(r.id);action.append(edit);
  if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeConsumable(r.id);action.append(del)}body.append(tr)});
 }
-async function removeConsumable(id){if(role!=='owner'||!confirm('Remove this consumable record permanently?'))return;try{await deleteDoc(companyDoc('consumables',id));await loadConsumables()}catch(err){alert('Remove gagal: '+err.message)}}
+async function removeConsumable(id){if(role!=='owner'||!confirm('Remove this consumable record permanently?'))return;try{await deleteDoc(companyDoc('consumables',id));await window.workstationLogActivity?.('inventory_deleted','Deleted consumable record',{recordId:id});await loadConsumables()}catch(err){alert('Remove gagal: '+err.message)}}
 $('consumableSearch').oninput=renderConsumables;
 
 let oilRows=[],oilEditingId=null;
@@ -311,8 +311,9 @@ async function saveOil(event){
  if(!data.equipment||!data.name)return alert('Masukkan Equipment dan Oil Name.');
  const btn=$('oilSaveBtn');btn.disabled=true;
  try{
-  if(oilEditingId)await updateDoc(companyDoc('oil_register',oilEditingId),data);
-  else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}
+  let activityId=oilEditingId;if(oilEditingId)await updateDoc(companyDoc('oil_register',oilEditingId),data);
+  else {if(!(await canCreateBasicItem()))return;const created=await addDoc(companyCollection('oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=created.id;}
+  await window.workstationLogActivity?.(oilEditingId?'inventory_updated':'inventory_created',(oilEditingId?'Updated':'Created')+' oil register: '+data.name,{recordId:activityId});
   closeOilForm();$('oilSearch').value='';await loadOilList();await refreshBasicQuota();alert('Oil berjaya disimpan.');
  }catch(err){alert('Gagal simpan Oil: '+err.message)}finally{btn.disabled=false}
 }
@@ -337,7 +338,7 @@ function renderOilList(){
   body.append(tr);
  });
 }
-async function removeOil(id){if(role!=='owner'||!confirm('Remove this oil record permanently?'))return;try{await deleteDoc(companyDoc('oil_register',id));await loadOilList()}catch(err){alert('Remove gagal: '+err.message)}}
+async function removeOil(id){if(role!=='owner'||!confirm('Remove this oil record permanently?'))return;try{await deleteDoc(companyDoc('oil_register',id));await window.workstationLogActivity?.('inventory_deleted','Deleted oil stock record',{recordId:id});await loadOilList()}catch(err){alert('Remove gagal: '+err.message)}}
 $('oilSearch').oninput=renderOilList;
 
 async function loadRecords(){if(!activeMember())return;try{const snap=await getDocs(companyCollection('equipment_records'));records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||''))||String(b.createdAt?.seconds||0).localeCompare(String(a.createdAt?.seconds||0)));renderRecords()}catch(err){$('recordsBody').innerHTML='<tr><td colspan="6">Gagal memuatkan rekod: '+esc(err.message)+'</td></tr>'}}
@@ -345,7 +346,7 @@ function renderRecords(){const q=$('searchRecords').value.trim().toLowerCase();c
 $('searchRecords').oninput=renderRecords;
 function openPhotos(photos){$('modalPhotos').innerHTML='';(photos||[]).forEach(src=>{const im=document.createElement('img');im.src=src;$('modalPhotos').append(im)});$('imageModal').classList.add('show')}
 function editRecord(r){editingId=r.id;oldPhotos=[...(r.photos||[])];selectedFiles=[];$('borrowDate').value=r.borrowDate||'';$('borrower').value=r.borrower||'';$('expectedReturnDate').value=r.expectedReturnDate||'';$('deliveryDate').value=r.deliveryDate||'';$('sender').value=r.sender||'';$('toolsList').innerHTML='';(r.tools||[]).forEach(addTool);if(!r.tools?.length)addTool();$('photos').value='';renderPreviews();$('saveBtn').textContent='Update Record';showPage('movementPage')}
-async function removeRecord(id){if(role!=='owner'||!confirm('Delete this record permanently?'))return;try{await deleteDoc(companyDoc('equipment_records',id));await loadRecords()}catch(err){alert('Delete gagal: '+err.message)}}
+async function removeRecord(id){if(role!=='owner'||!confirm('Delete this record permanently?'))return;try{await deleteDoc(companyDoc('equipment_records',id));await window.workstationLogActivity?.('movement_deleted','Deleted equipment movement record',{recordId:id});await loadRecords()}catch(err){alert('Delete gagal: '+err.message)}}
 $('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(companyCollection('shared_views'));const batch=writeBatch(db);batch.set(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(const r of records){batch.set(shareRecordDoc(shareRef.id,r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||''})}await batch.commit();const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
 
 let assetRows=[],assetEditing={tools:null,measurement:null,special:null},assetOldPhotos={tools:[],measurement:[],special:[]};
@@ -461,9 +462,10 @@ async function saveAsset(event,type){
  try{
   for(const file of [...$(type+'Photos').files])data.photos.push(await compressImage(file));
   if(data.photos.reduce((n,p)=>n+p.length*.75,0)>700000)throw Error('Jumlah gambar melebihi 700 KB untuk satu rekod.');
-  const id=assetEditing[type];
+  const id=assetEditing[type];let activityId=id;
   if(id)await updateDoc(companyDoc('tool_measurement',id),data);
-  else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('tool_measurement'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}
+  else {if(!(await canCreateBasicItem()))return;const created=await addDoc(companyCollection('tool_measurement'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=created.id;}
+  await window.workstationLogActivity?.(id?'inventory_updated':'inventory_created',(id?'Updated':'Created')+' '+type+' inventory: '+data.name,{recordId:activityId});
   closeAssetForm(type);await loadAssetRows();await refreshBasicQuota();alert('Rekod berjaya disimpan.');
  }catch(err){alert('Gagal simpan: '+err.message)}
 }
@@ -557,7 +559,7 @@ async function shareAllAssets(){
  finally{btn.disabled=false}
 }
 $('shareAllAssets').onclick=shareAllAssets;
-async function removeAsset(id){if(role!=='owner'||!confirm('Remove this item permanently?'))return;try{await deleteDoc(companyDoc('tool_measurement',id));await loadAssetRows()}catch(err){alert('Remove gagal: '+err.message)}}
+async function removeAsset(id){if(role!=='owner'||!confirm('Remove this item permanently?'))return;try{await deleteDoc(companyDoc('tool_measurement',id));await window.workstationLogActivity?.('inventory_deleted','Deleted inventory record',{recordId:id});await loadAssetRows()}catch(err){alert('Remove gagal: '+err.message)}}
 $('toolsSearch').oninput=()=>renderAssetTable('tools');$('measurementSearch').oninput=()=>renderAssetTable('measurement');$('specialSearch').oninput=()=>renderAssetTable('special');
 async function shareSpecialTools(){
  if(!activeMember())return alert('Sila login semula.');
