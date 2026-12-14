@@ -33,12 +33,51 @@ jobs:
           node --check /tmp/workstation-inline.mjs
           node --check team.js
           node --check operations.js
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Decode private signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WORKSTATION_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing WORKSTATION_KEYSTORE_BASE64 secret" && exit 1)
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+      - name: Check keystore alias
+        env:
+          STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
+        run: |
+          keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD"
+          keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD" | grep -Fq 'workstation-release' || (echo "Expected alias workstation-release was not found." && exit 1)
+          echo "Exact release alias confirmed."
+      - name: Build signed release APK
+        env:
+          WORKSTATION_STORE_FILE: release-keystore.jks
+          WORKSTATION_STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
+          WORKSTATION_KEY_ALIAS: workstation-release
+          WORKSTATION_KEY_PASSWORD: ${{ secrets.WORKSTATION_KEY_PASSWORD }}
+        run: |
+          test -n "$WORKSTATION_STORE_PASSWORD"
+          test -n "$WORKSTATION_KEY_PASSWORD"
+          gradle -p android assembleRelease
+      - name: Verify APK signature
+        run: |
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepare website download
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/release/app-release.apk downloads/WORKSTATION.apk
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload site
+      - name: Upload website with signed APK
         uses: actions/upload-pages-artifact@v4
         with:
           path: .
-      - name: Deploy
+      - name: Deploy website and APK
         id: deployment
         uses: actions/deploy-pages@v4
