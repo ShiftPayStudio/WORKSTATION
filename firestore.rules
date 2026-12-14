@@ -45,7 +45,7 @@ service cloud.firestore {
     }
     match /activity_logs/{id} {
       allow read, create: if activeMember();
-      allow update, delete: if isOwner();
+      allow update, delete: if false;
     }
   }
 }
