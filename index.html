@@ -32,6 +32,8 @@
 <div class="table-wrap"><table><thead><tr><th>NO.</th><th>TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th><th>EDIT / REMOVE</th></tr></thead><tbody id="toolsAssetBody"><tr><td colspan="8">Loading...</td></tr></tbody></table></div></div>
 <div class="panel">
 <div class="section-head"><div><h2 style="font-size:21px">MEASUREMENT</h2><p>Measuring instruments and calibration</p></div><div class="row"><button class="btn" onclick="shareAssetList('measurement')">↗ Share All Measurement</button><button class="btn primary" onclick="openAssetForm('measurement')">＋ Add Measurement</button></div></div>
+<div class="notice" id="calibrationAlerts">Calibration alerts will appear here.</div>
+<div class="row" style="margin:0 0 12px"><button class="btn" type="button" id="enableCalibrationNotifications">Enable reminders on this device</button><span class="hint">Owner only · Browser must allow notifications</span></div>
 <form id="measurementAssetForm" class="panel" hidden onsubmit="saveAsset(event,'measurement')"><h3 id="measurementFormTitle">ADD MEASUREMENT</h3>
 <div class="grid">
 <div class="field"><label>INSTRUMENT NAME</label><input id="measurementName" required></div><div class="field"><label>SERIAL NUMBER</label><input id="measurementSerial"></div>
@@ -117,17 +119,51 @@ async function saveAsset(event,type){
 window.saveAsset=saveAsset;
 async function loadAssetRows(){
  if(!activeMember())return;
- try{const snap=await getDocs(collection(db,'tool_measurement'));assetRows=snap.docs.map(d=>({id:d.id,...d.data()}));renderAssetTable('tools');renderAssetTable('measurement')}
+ try{const snap=await getDocs(collection(db,'tool_measurement'));assetRows=snap.docs.map(d=>({id:d.id,...d.data()}));renderAssetTable('tools');renderAssetTable('measurement');renderCalibrationAlerts();checkCalibrationNotifications()}
  catch(err){['tools','measurement'].forEach(t=>$(t+'AssetBody').innerHTML='<tr><td colspan="10">Gagal memuatkan: '+esc(err.message)+'</td></tr>')}
 }
+function daysUntilDue(due){
+ if(!due)return null;
+ const today=new Date();today.setHours(0,0,0,0);
+ const target=new Date(due+'T00:00:00');
+ return Math.round((target-today)/86400000);
+}
 function calibrationStatus(due){
- if(!due)return {label:'NO DUE DATE'};
- const today=new Date();today.setHours(0,0,0,0);const target=new Date(due+'T00:00:00');const days=Math.ceil((target-today)/86400000);
+ const days=daysUntilDue(due);
+ if(days===null)return {label:'NO DUE DATE'};
  if(days<0)return {label:'OVERDUE'};
  if(days===0)return {label:'DUE TODAY'};
- if(days<=3)return {label:'DUE IN '+days+' DAY'+(days===1?'':'S')};
+ if(days===1)return {label:'DUE TOMORROW'};
+ if(days<=3)return {label:'DUE IN '+days+' DAYS'};
  return {label:'CALIBRATED'};
 }
+function renderCalibrationAlerts(){
+ const el=$('calibrationAlerts');if(!el)return;
+ const due=assetRows.filter(r=>r.type==='measurement'&&r.dueDate&&daysUntilDue(r.dueDate)<=3)
+  .sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
+ if(!due.length){el.textContent='No calibration due within the next 3 days.';return}
+ el.innerHTML='<b>CALIBRATION ALERTS</b><br>'+due.map(r=>{
+  const d=daysUntilDue(r.dueDate),status=d<0?'OVERDUE':d===0?'DUE TODAY':d===1?'DUE TOMORROW':'DUE IN '+d+' DAYS';
+  return '<div style="margin-top:7px">'+esc(r.name)+' · '+esc(r.serial||'No serial')+' — <b>'+status+'</b> ('+fmt(r.dueDate)+')</div>';
+ }).join('');
+}
+async function enableCalibrationNotifications(){
+ if(role!=='owner')return alert('Notifikasi hanya untuk Owner.');
+ if(!('Notification'in window))return alert('Browser ini tidak menyokong notifikasi.');
+ const permission=await Notification.requestPermission();
+ if(permission!=='granted')return alert('Kebenaran notifikasi tidak diberikan.');
+ localStorage.setItem('workstation_calibration_notifications','enabled');
+ alert('Peringatan pada peranti ini diaktifkan. Website perlu dibuka untuk pemeriksaan jadual.');
+ checkCalibrationNotifications();
+}
+function checkCalibrationNotifications(){
+ if(role!=='owner'||!('Notification'in window)||Notification.permission!=='granted'||localStorage.getItem('workstation_calibration_notifications')!=='enabled')return;
+ const today=new Date().toISOString().slice(0,10),key='workstation_calibration_notice_'+today;
+ if(localStorage.getItem(key))return;
+ const due=assetRows.filter(r=>r.type==='measurement'&&r.dueDate&&daysUntilDue(r.dueDate)<=3);
+ if(due.length){new Notification('WORKSTATION · Calibration reminder',{body:due.slice(0,5).map(r=>r.name+' — '+calibrationStatus(r.dueDate).label).join(' | ')});localStorage.setItem(key,'sent')}
+}
+$('enableCalibrationNotifications').onclick=enableCalibrationNotifications;
 function renderAssetTable(type){
  const rows=assetRows.filter(r=>r.type===type).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
  const q=$(type+'Search').value.toLowerCase(),list=rows.filter(r=>[r.name,r.serial,r.model,r.brand,r.range].join(' ').toLowerCase().includes(q));
