@@ -122,7 +122,7 @@ const OWNER_UID="teACHgF4LPWK3L3pV11dkDDtbkf1";
 const routeParams=new URLSearchParams(location.search);
 const isSharedRoute=routeParams.has('share');
 const sharedCompanyId=routeParams.get('company')||null;
-const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];let profilePhotoData='',currentCompanyId=null,currentCompanyName='',registrationInProgress=false;
+const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];let profilePhotoData='',currentCompanyId=null,currentCompanyName='',currentCompanyPlan='basic',currentCompanySubscriptionStatus='inactive',currentCompanySubscriptionEnd=null,registrationInProgress=false;
 function companyCollection(name){return currentCompanyId?collection(db,'companies',currentCompanyId,name):collection(db,name)}
 function companyDoc(name,id){return currentCompanyId?doc(db,'companies',currentCompanyId,name,id):doc(db,name,id)}
 function shareDoc(id,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',id):doc(db,'shared_views',id)}
@@ -169,7 +169,7 @@ $('companyRegisterForm').onsubmit=async e=>{
   await setDoc(doc(db,'companies',companyRef.id,'members',credential.user.uid),{uid:credential.user.uid,email:email.toLowerCase(),name:ownerName,phone,role:'owner',active:true,createdAt:serverTimestamp()});
   await setDoc(doc(db,'accounts',credential.user.uid),{uid:credential.user.uid,companyId:companyRef.id,role:'owner',active:true,createdAt:serverTimestamp()});
   await setDoc(doc(db,'member_profiles',credential.user.uid),{company:companyName,phone,email:email.toLowerCase(),fullName:ownerName,updatedAt:serverTimestamp()},{merge:true});
-  currentUser=credential.user;currentCompanyId=companyRef.id;currentCompanyName=companyName;role='owner';$('companyRegisterModal').classList.remove('show');$('rolePill').textContent='OWNER · '+companyName;$('logoutBtn').hidden=false;$('profileOpen').hidden=false;loadProfile();showPage('homePage');alert('Company workspace created. Welcome to WORKSTATION.');
+  currentUser=credential.user;currentCompanyId=companyRef.id;currentCompanyName=companyName;currentCompanyPlan='basic';currentCompanySubscriptionStatus='trial';currentCompanySubscriptionEnd=null;role='owner';$('companyRegisterModal').classList.remove('show');$('rolePill').textContent='OWNER · '+companyName;$('logoutBtn').hidden=false;$('profileOpen').hidden=false;loadProfile();showPage('homePage');alert('Company workspace created. Welcome to WORKSTATION.');
  }catch(err){
   if(credential?.user&&!companyRef){try{await signOut(auth)}catch{}}
   $('companyRegisterError').hidden=false;
@@ -181,17 +181,17 @@ $('logoutBtn').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{
  if(isSharedRoute){currentUser=null;role='public';currentCompanyId=sharedCompanyId;$('rolePill').textContent='SHARED VIEWER · READ ONLY';$('logoutBtn').hidden=true;return}
  if(registrationInProgress)return;
- currentUser=user;role=null;currentCompanyId=null;currentCompanyName='';
+ currentUser=user;role=null;currentCompanyId=null;currentCompanyName='';currentCompanyPlan='basic';currentCompanySubscriptionStatus='inactive';currentCompanySubscriptionEnd=null;
  if(!user){$('rolePill').textContent='SIGN IN REQUIRED';$('logoutBtn').hidden=true;$('profileOpen').hidden=true;showPage('loginPage');return}
  try{
-  if(user.uid===OWNER_UID)role='owner';
+  if(user.uid===OWNER_UID){role='owner';currentCompanyPlan='developer';currentCompanySubscriptionStatus='active';}
   else{
    const accountSnap=await getDoc(doc(db,'accounts',user.uid));
    if(accountSnap.exists()&&accountSnap.data().active===true){
     const account=accountSnap.data();currentCompanyId=account.companyId||null;
     if(currentCompanyId){
      const memberSnap=await getDoc(doc(db,'companies',currentCompanyId,'members',user.uid));
-     if(memberSnap.exists()&&memberSnap.data().active===true){role=memberSnap.data().role;const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists())currentCompanyName=companySnap.data().name||''}
+     if(memberSnap.exists()&&memberSnap.data().active===true){role=memberSnap.data().role;const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists()){const companyData=companySnap.data();currentCompanyName=companyData.name||'';currentCompanyPlan=companyData.plan||'basic';currentCompanySubscriptionStatus=companyData.subscriptionStatus||'inactive';currentCompanySubscriptionEnd=companyData.subscriptionEndsAt||companyData.currentPeriodEnd||companyData.expiresAt||null}}
     }
    }
    if(!role){
@@ -344,27 +344,56 @@ function nextMalaysiaMidnight(){
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  return new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)+1)-8*60*60*1000);
 }
+function dateValue(value){
+ if(!value)return null;
+ const date=value?.toDate?value.toDate():new Date(value);
+ return Number.isFinite(date.getTime())?date:null;
+}
+function isDeveloperAccount(){return !!currentUser&&currentUser.uid===OWNER_UID}
+function isPaidCompanyActive(){
+ if(!currentCompanyId||currentCompanySubscriptionStatus!=='active')return false;
+ if(!['professional','enterprise','premium'].includes(String(currentCompanyPlan||'').toLowerCase()))return false;
+ const expiry=dateValue(currentCompanySubscriptionEnd);
+ return !!expiry&&expiry.getTime()>Date.now();
+}
+function hasUnlimitedInventory(){return isDeveloperAccount()||isPaidCompanyActive()}
+function renderPlanPanel(used=0){
+ const badge=$('currentPlanBadge'),company=$('planCompanyName'),count=$('dailyQuotaCount'),reset=$('dailyQuotaReset'),notice=$('quotaNotice');
+ if(company)company.textContent=isDeveloperAccount()?'WORKSTATION DEVELOPER':(currentCompanyName||'Company workspace');
+ if(isDeveloperAccount()){
+  if(badge)badge.textContent='DEVELOPER · UNLIMITED';
+  if(count)count.textContent='UNLIMITED';
+  if(reset)reset.textContent='Permanent developer access · No expiry';
+  if(notice)notice.textContent='Developer account: unlimited inventory creation permanently. No daily cap and no subscription expiry.';
+  return;
+ }
+ if(isPaidCompanyActive()){
+  if(badge)badge.textContent=String(currentCompanyPlan).toUpperCase()+' · PAID';
+  if(count)count.textContent='UNLIMITED';
+  const expiry=dateValue(currentCompanySubscriptionEnd);
+  if(reset)reset.textContent='Active until '+expiry.toLocaleDateString('en-MY',{day:'2-digit',month:'short',year:'numeric'});
+  if(notice)notice.textContent='Paid company subscription active. Unlimited new inventory items until the subscription expiry date.';
+  return;
+ }
+ if(badge)badge.textContent='BASIC · FREE';
+ if(count)count.textContent=Math.min(used,BASIC_DAILY_LIMIT)+' / '+BASIC_DAILY_LIMIT;
+ if(reset)reset.textContent='Resets at 12:00 AM (Malaysia time)';
+ if(notice)notice.textContent=used>=BASIC_DAILY_LIMIT?'Daily Basic allowance reached. Existing records remain available and editable. New items can be added after midnight Malaysia time. Temporary in-app control only.':'Basic plan: '+used+' of '+BASIC_DAILY_LIMIT+' new inventory items used today. Temporary in-app control only.';
+}
 async function getBasicDailyUsage(){
- if(!activeMember())return 0;
+ if(!activeMember()||hasUnlimitedInventory())return 0;
  const collections=['tool_measurement','consumables','oil_register'];
  const snaps=await Promise.all(collections.map(name=>getDocs(companyCollection(name))));
  const today=malaysiaTodayKey();
  return snaps.reduce((total,snap)=>total+snap.docs.filter(d=>malaysiaDayKey(d.data().createdAt)===today).length,0);
 }
-function renderBasicQuota(used){
- const count=$('dailyQuotaCount'),reset=$('dailyQuotaReset');
- if(count)count.textContent=Math.min(used,BASIC_DAILY_LIMIT)+' / '+BASIC_DAILY_LIMIT;
- if(reset)reset.textContent='Resets at 12:00 AM (Malaysia time)';
- const notice=$('quotaNotice');
- if(notice)notice.textContent=used>=BASIC_DAILY_LIMIT
-  ?'Daily Basic allowance reached. Existing records remain available and editable. You can add new inventory items again after midnight Malaysia time. This is a temporary in-app control, not server-enforced.'
-  :'Basic plan: '+used+' of '+BASIC_DAILY_LIMIT+' new inventory items used today. Tools, Measurement, Special Tools, Consumables and Oil List count as inventory. Edits and Equipment Movement records do not count. Temporary in-app control only.';
-}
+function renderBasicQuota(used){renderPlanPanel(used)}
 async function refreshBasicQuota(){
  try{const used=await getBasicDailyUsage();renderBasicQuota(used);return used}
  catch(err){if($('dailyQuotaCount'))$('dailyQuotaCount').textContent='Unavailable';if($('dailyQuotaReset'))$('dailyQuotaReset').textContent='Could not load usage';return null}
 }
 async function canCreateBasicItem(){
+ if(hasUnlimitedInventory())return true;
  const used=await getBasicDailyUsage();
  renderBasicQuota(used);
  if(used>=BASIC_DAILY_LIMIT){
