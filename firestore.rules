@@ -25,6 +25,10 @@ service cloud.firestore {
       allow read, create, update: if activeMember();
       allow delete: if isOwner();
     }
+    match /oil_movements/{id} {
+      allow read, create: if activeMember();
+      allow update, delete: if isOwner();
+    }
     match /movements/{id} {
       allow read, create, update: if activeMember();
       allow delete: if isOwner();
