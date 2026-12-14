@@ -152,7 +152,7 @@
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,where,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 
@@ -226,7 +226,17 @@ onAuthStateChanged(auth,async user=>{
  currentUser=user;role=null;currentCompanyId=null;currentCompanyName='';currentCompanyPlan='basic';currentCompanySubscriptionStatus='inactive';currentCompanySubscriptionEnd=null;
  if(!user){$('rolePill').textContent='SIGN IN REQUIRED';$('logoutBtn').hidden=true;$('profileOpen').hidden=true;showPage('loginPage');return}
  try{
-  if(user.uid===OWNER_UID){role='owner';currentCompanyPlan='developer';currentCompanySubscriptionStatus='active';}
+  if(user.uid===OWNER_UID){
+   role='owner';currentCompanyPlan='developer';currentCompanySubscriptionStatus='active';
+   // Link the permanent developer account to the existing company without changing its original owner.
+   const companyMatches=await getDocs(query(collection(db,'companies'),where('ownerEmail','==','haiqalmustaqim261@gmail.com')));
+   if(companyMatches.size===1){
+    const companyDocSnap=companyMatches.docs[0];currentCompanyId=companyDocSnap.id;
+    const companyData=companyDocSnap.data();currentCompanyName=companyData.name||'';
+    await setDoc(doc(db,'companies',currentCompanyId,'members',user.uid),{uid:user.uid,email:user.email||'haiqalmubin27@gmail.com',name:'WORKSTATION Developer',role:'owner',active:true,createdAt:serverTimestamp()},{merge:true});
+    await setDoc(doc(db,'accounts',user.uid),{uid:user.uid,companyId:currentCompanyId,role:'owner',active:true,updatedAt:serverTimestamp()},{merge:true});
+   }else if(companyMatches.size>1){throw new Error('More than one company uses the registered company owner email. Developer link was not changed.')}
+  }
   else{
    const accountSnap=await getDoc(doc(db,'accounts',user.uid));
    if(accountSnap.exists()&&accountSnap.data().active===true){
