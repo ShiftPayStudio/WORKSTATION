@@ -13,6 +13,50 @@ service cloud.firestore {
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true)
       );
     }
+    function isCompanyMember(companyId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid)).data.active == true;
+    }
+    function isCompanyOwner(companyId) {
+      return isCompanyMember(companyId) &&
+        get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid)).data.role == "owner";
+    }
+    match /companies/{companyId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow get: if isCompanyMember(companyId) || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow list: if false;
+      allow update: if isCompanyOwner(companyId) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /members/{userId} {
+        allow get, list: if signedIn() && (request.auth.uid == userId || isCompanyOwner(companyId));
+        allow create: if signedIn() && (
+          (request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
+           request.resource.data.role == "owner" &&
+           get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid) ||
+          (isCompanyOwner(companyId) && request.resource.data.role in ["staff", "viewer"])
+        );
+        allow update: if isCompanyOwner(companyId) && request.resource.data.uid == resource.data.uid;
+        allow delete: if isCompanyOwner(companyId) && userId != request.auth.uid;
+      }
+
+      match /{collectionName}/{documentId} {
+        allow read, create, update: if collectionName != "members" && collectionName != "shared_views" && isCompanyMember(companyId);
+        allow delete: if collectionName != "members" && collectionName != "shared_views" && isCompanyOwner(companyId);
+      }
+      match /shared_views/{shareId} {
+        allow get: if resource.data.public == true;
+        allow list: if false;
+        allow create: if isCompanyMember(companyId);
+        allow update, delete: if isCompanyOwner(companyId);
+        match /records/{recordId} {
+          allow get, list: if get(/databases/$(database)/documents/companies/$(companyId)/shared_views/$(shareId)).data.public == true;
+          allow create, update: if isCompanyMember(companyId);
+          allow delete: if isCompanyOwner(companyId);
+        }
+      }
+    }
     match /member_profiles/{userId} {
       allow read, create, update: if signedIn() && request.auth.uid == userId;
       allow delete: if isOwner();
