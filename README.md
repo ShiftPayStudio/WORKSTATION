@@ -25,10 +25,11 @@ The web client uses the registered Firebase Web App configuration. Firebase web 
 
 ## Important setup
 1. In Firebase Console, ensure Email/Password Authentication is enabled.
-2. Publish the contents of `firestore.rules` in Firestore Rules.
-3. For each invited Viewer, create their Authentication account and add their user document as described above.
-4. In GitHub, open Settings → Pages and select **GitHub Actions** as the build/deployment source if it is not already selected.
-5. Wait for the Deploy WORKSTATION web app workflow to complete. The Pages URL will be `https://shiftpaystudio.github.io/WORKSTATION/` when Pages is enabled for this repository.
+2. Under Authentication → Settings → Authorized domains, add `shiftpaystudio.github.io`.
+3. Publish the contents of `firestore.rules` in Firestore Rules.
+4. For each invited Viewer, create their Authentication account and add their user document as described above.
+5. In GitHub, open Settings → Pages and select **GitHub Actions** as the build/deployment source if it is not already selected.
+6. Wait for the Deploy WORKSTATION web app workflow to complete. The Pages URL will be `https://shiftpaystudio.github.io/WORKSTATION/` when Pages is enabled for this repository.
 
 ## Photo storage note
 The first implementation stores resized photo data in Firestore photo-log documents. Firestore has a 1 MiB document limit; very large images may be rejected. A dedicated Firebase Storage bucket with Storage Security Rules is the recommended next step for production-scale photo libraries.
