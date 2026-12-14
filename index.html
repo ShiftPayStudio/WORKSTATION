@@ -191,6 +191,7 @@ async function saveOil(event){
   closeOilForm();await loadOilList();alert('Oil berjaya disimpan.');
  }catch(err){alert('Gagal simpan Oil: '+err.message)}finally{btn.disabled=false}
 }
+window.saveOil=saveOil;
 async function loadOilList(){
  if(!activeMember())return;
  try{const snap=await getDocs(collection(db,'oil_register'));oilRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.equipment||'').localeCompare(String(b.equipment||''))||String(a.name||'').localeCompare(String(b.name||'')));renderOilList()}
