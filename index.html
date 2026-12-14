@@ -104,7 +104,9 @@ import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,se
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 
-let profilePhotoData='';
+const OWNER_UID="teACHgF4LPWK3L3pV11dkDDtbkf1";
+const isSharedRoute=new URLSearchParams(location.search).has('share');
+const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];let profilePhotoData='';
 function openProfile(){if(!activeMember())return; $('profileModal').classList.add('show');$('profileRoleLabel').textContent=role.toUpperCase()+' ACCOUNT';$('profileEmail').value=currentUser.email||'';$('profileStatus').textContent='';loadProfile()}
 function closeProfile(){$('profileModal').classList.remove('show')}
 async function loadProfile(){
@@ -117,9 +119,7 @@ $('profileOpen').onclick=openProfile;$('profileClose').onclick=closeProfile;$('p
 $('profilePhotoInput').onchange=async()=>{const file=$('profilePhotoInput').files?.[0];if(!file)return;if(!file.type.startsWith('image/'))return alert('Please choose an image.');try{profilePhotoData=await compressProfilePhoto(file);renderProfilePhoto()}catch(err){alert('Photo could not be prepared: '+err.message)}};
 async function compressProfilePhoto(file){const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=raw});const size=256,scale=Math.min(1,size/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.65)}
 $('profileSave').onclick=async()=>{if(!activeMember())return;const btn=$('profileSave');btn.disabled=true;$('profileStatus').textContent='Saving…';try{await setDoc(doc(db,'member_profiles',currentUser.uid),{company:$('profileCompany').value.trim(),phone:$('profilePhone').value.trim(),photo:profilePhotoData,updatedAt:serverTimestamp(),email:currentUser.email||''},{merge:true});renderHeaderAvatar();$('profileStatus').textContent='Profile saved successfully.'}catch(err){$('profileStatus').textContent='Save failed: '+err.message}finally{btn.disabled=false}};
-const OWNER_UID="teACHgF4LPWK3L3pV11dkDDtbkf1";
-const isSharedRoute=new URLSearchParams(location.search).has('share');
-const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];
+
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList()}
 window.showPage=showPage;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
