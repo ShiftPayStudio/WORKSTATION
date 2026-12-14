@@ -66,8 +66,23 @@ async function createInvitation(event) {
   await setDoc(ref,{email,role,name:'',companyName:ctx.companyName,status:'pending',createdBy:ctx.user.uid,createdAt:serverTimestamp(),expiresAt});
   await logActivity('team_invite_created','Created a '+role+' invitation for '+email,{invitationId:ref.id});
   const code=ctx.companyId+'.'+ref.id;
-  result.hidden=false;result.textContent='Invitation created for '+email+'. Code: '+code+' · Valid for 7 days. Share this code privately with the employee.';
-  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy code';copy.style.marginLeft='8px';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>alert('Invitation code copied.')).catch(()=>prompt('Copy invitation code:',code));result.append(copy);
+  const expiryDate=expiresAt.toDate().toLocaleDateString('en-MY',{day:'2-digit',month:'long',year:'numeric'});
+  result.hidden=false;result.textContent='Invitation created. Sending email to '+email+'…';
+  try {
+   const emailjs=await import('https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/+esm');
+   const publicKey=atob('RThiWDdHVjFk d3hXTDZ5UDk='.replace(/ /g,''));
+   await emailjs.send('service_shtxk68','template_qhkf4um',{
+    email,company_name:ctx.companyName||'your company',
+    access_role:role==='viewer'?'Viewer · Can add and edit, no delete':'User · Can add and edit',
+    invitation_code:code,expiry_date:expiryDate
+   },{publicKey});
+   result.textContent='Invitation email sent successfully to '+email+'. The invitation is valid for 7 days.';
+   const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy invitation code';copy.style.marginLeft='8px';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>alert('Invitation code copied.')).catch(()=>prompt('Copy invitation code:',code));result.append(copy);
+  } catch(emailError) {
+   console.error('EmailJS invitation delivery failed:',emailError);
+   result.textContent='Invitation was saved, but the email could not be sent. Error: '+(emailError?.text||emailError?.message||'EmailJS error')+'. You can copy the code and share it manually: '+code;
+   const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy code';copy.style.marginLeft='8px';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>alert('Invitation code copied.')).catch(()=>prompt('Copy invitation code:',code));result.append(copy);
+  }
   $('teamInviteForm').reset();await loadTeam();
  } catch(err){result.hidden=false;result.textContent='Invitation failed: '+err.message}
  finally{btn.disabled=false}
