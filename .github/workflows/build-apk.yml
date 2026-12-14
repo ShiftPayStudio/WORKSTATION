@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'icon.svg'
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
