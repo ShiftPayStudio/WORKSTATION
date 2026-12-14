@@ -2,7 +2,9 @@ import {getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/f
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,addDoc,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};\nconst app=getApp(),auth=getAuth(app),db=getFirestore(app);\nconst joinApp=initializeApp(firebaseConfig,'workstation-team-join'),joinAuth=getAuth(joinApp),joinDb=getFirestore(joinApp);
+const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
+const app=getApp(),auth=getAuth(app),db=getFirestore(app);
+const joinApp=initializeApp(firebaseConfig,'workstation-team-join'),joinAuth=getAuth(joinApp),joinDb=getFirestore(joinApp);
 const $=id=>document.getElementById(id);
 let ctx={user:null,companyId:null,role:null,companyName:''};
 const companyPath=(name)=>collection(db,'companies',ctx.companyId,name);
@@ -62,8 +64,9 @@ async function createInvitation(event) {
   const expiresAt=Timestamp.fromDate(new Date(Date.now()+7*86400000));
   await setDoc(ref,{email,role,name:'',status:'pending',createdBy:ctx.user.uid,createdAt:serverTimestamp(),expiresAt});
   await logActivity('team_invite_created','Created a '+role+' invitation for '+email,{invitationId:ref.id});
-  result.hidden=false;result.textContent='Invitation created for '+email+'. Code: '+ref.id+' · Valid for 7 days. Share this code privately with the employee.';
-  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy code';copy.style.marginLeft='8px';copy.onclick=()=>navigator.clipboard.writeText(ref.id).then(()=>alert('Invitation code copied.')).catch(()=>prompt('Copy invitation code:',ref.id));result.append(copy);
+  const code=ctx.companyId+'.'+ref.id;
+  result.hidden=false;result.textContent='Invitation created for '+email+'. Code: '+code+' · Valid for 7 days. Share this code privately with the employee.';
+  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy code';copy.style.marginLeft='8px';copy.onclick=()=>navigator.clipboard.writeText(code).then(()=>alert('Invitation code copied.')).catch(()=>prompt('Copy invitation code:',code));result.append(copy);
   $('teamInviteForm').reset();await loadTeam();
  } catch(err){result.hidden=false;result.textContent='Invitation failed: '+err.message}
  finally{btn.disabled=false}
@@ -74,37 +77,33 @@ async function joinCompany(event) {
  const btn=$('joinCompanySubmit');btn.disabled=true;$('joinCompanyError').hidden=true;
  let credential=null;
  try {
-  if(code.length<10)throw Error('Invitation code is not valid.');
-  credential=await createUserWithEmailAndPassword(auth,email,password);
-  const matches=await getDocs(collection(db,'companies'));
-  let companyId=null,inviteSnap=null;
-  // Resolve invitation only within the company whose invite code was supplied by the Owner.
-  for(const company of matches.docs){
-   const candidate=await getDoc(doc(db,'companies',company.id,'invitations',code));
-   if(candidate.exists()){companyId=company.id;inviteSnap=candidate;break}
-  }
-  if(!inviteSnap||!inviteSnap.exists())throw Error('Invitation code not found. Check the code with your Company Owner.');
+  const parts=code.split('.');
+  if(parts.length!==2||!parts[0]||!parts[1])throw Error('Invitation code is not valid.');
+  const companyId=parts[0],inviteId=parts[1];
+  credential=await createUserWithEmailAndPassword(joinAuth,email,password);
+  const inviteSnap=await getDoc(doc(joinDb,'companies',companyId,'invitations',inviteId));
+  if(!inviteSnap.exists())throw Error('Invitation code not found. Check the code with your Company Owner.');
   const invitation=inviteSnap.data();
   if(invitation.status!=='pending')throw Error('This invitation has already been used or cancelled.');
   if(String(invitation.email||'').toLowerCase()!==email)throw Error('Use the same email address that received the invitation.');
   const expiry=invitation.expiresAt?.toDate?invitation.expiresAt.toDate():new Date(invitation.expiresAt);
   if(!expiry||expiry.getTime()<Date.now())throw Error('This invitation has expired. Ask the Owner for a new code.');
-  const companySnap=await getDoc(doc(db,'companies',companyId));
+  const companySnap=await getDoc(doc(joinDb,'companies',companyId));
   if(!companySnap.exists())throw Error('Company workspace no longer exists.');
-  await setDoc(doc(joinDb,'companies',companyId,'members',credential.user.uid),{uid:credential.user.uid,email,name,role:invitation.role==='viewer'?'viewer':'staff',active:true,invitationId:code,createdAt:serverTimestamp()});
-  await setDoc(doc(joinDb,'accounts',credential.user.uid),{uid:credential.user.uid,companyId,role:invitation.role==='viewer'?'viewer':'staff',active:true,createdAt:serverTimestamp()});
+  const memberRole=invitation.role==='viewer'?'viewer':'staff';
+  await setDoc(doc(joinDb,'companies',companyId,'members',credential.user.uid),{uid:credential.user.uid,email,name,role:memberRole,active:true,invitationId:inviteId,createdAt:serverTimestamp()});
+  await setDoc(doc(joinDb,'accounts',credential.user.uid),{uid:credential.user.uid,companyId,role:memberRole,active:true,createdAt:serverTimestamp()});
   await setDoc(doc(joinDb,'member_profiles',credential.user.uid),{fullName:name,company:companySnap.data().name||'',email,updatedAt:serverTimestamp()},{merge:true});
   await updateDoc(doc(joinDb,'companies',companyId,'invitations',inviteId),{status:'accepted',acceptedUid:credential.user.uid,acceptedAt:serverTimestamp()});
   $('joinCompanyModal').classList.remove('show');
   alert('You have joined '+(companySnap.data().name||'the company')+'. Please sign in with your new account.');
-  await signOut(auth);
+  await signOut(joinAuth);
   $('loginPage').classList.add('active');
  } catch(err) {
   if(credential?.user){try{await deleteUser(credential.user)}catch{}}
   showJoinError(err.message||'Could not join the company.');
  } finally {btn.disabled=false}
 }
-
 $('teamInviteForm')?.addEventListener('submit',createInvitation);
 $('teamRefresh')?.addEventListener('click',loadTeam);
 $('openJoinCompany')?.addEventListener('click',()=>{$('joinCompanyError').hidden=true;$('joinCompanyModal').classList.add('show')});
