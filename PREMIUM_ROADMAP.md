@@ -1,80 +1,45 @@
-# WORKSTATION SaaS & Premium Roadmap
+# WORKSTATION — Premium Features & Rollout
 
-## Product direction
-WORKSTATION is a multi-company Oil & Gas tools and equipment operations platform. Each company has an isolated workspace. The website and Android APK use the same live web application and Firebase data, so website feature updates are reflected in the APK after refresh/reopen.
+## Current plans (payment not connected)
+- Basic: Free; 6 new master inventory items per company per Malaysia calendar day.
+- Starter: RM50/month; up to 5 users.
+- Business: RM200/month; up to 25 users.
+- Enterprise Annual: RM1,000/year; launch offer RM500 for the first 100 customers only; up to 80 users.
+- Enterprise renewal after the first year: RM1,000/year.
 
-## Plans
+These are the latest proposed prices. No checkout, payment verification, subscription activation, or paid-plan entitlement is connected yet.
 
-### Basic — Free
-For evaluation and small operations.
-- Existing core modules remain available: Equipment Movement, Record Storage, Tools & Measurement, Special Tools, Consumable Stock and Oil List.
-- Maximum **4 new inventory items per company per Malaysia calendar day**.
-- Existing records remain viewable and editable; editing an existing item does not consume a new-item allowance.
-- Daily allowance resets at 00:00 Asia/Kuala_Lumpur.
-- Usage indicator shows items added today and the next reset time.
-- Basic is not intended to remove or hide customers' existing data when they reach the limit.
+## Ten Premium functions
 
-### Professional — proposed RM99/month
-For operating teams.
-- Higher/unlimited new-item allowance, subject to fair-use limits.
-- Team member invitations and role management.
-- Full activity/audit history (who created, edited, moved or returned an item, and when).
-- QR asset labels and scan-to-view asset records.
-- Equipment handover confirmation and outstanding-return alerts.
-- Maintenance and calibration schedules/reminders.
-- PDF/Excel reports and scheduled monthly summaries.
-- Priority support.
+1. **Team Management** — Owner creates email-bound invitations; invitees join with a code; Owner can change User/Viewer roles and deactivate members.
+2. **Role-Based Access** — Owner, User (stored internally as staff), and Viewer. Owner can delete; User and Viewer can add and edit but cannot delete.
+3. **Activity & Audit History** — Append-only activity events for inventory, movement, team and Operations Hub actions.
+4. **Lost & Damaged Equipment** — Register missing or damaged items, last known location and responsible person; Owner can resolve reports.
+5. **Purchase Requests** — Team submits requests; Owner approves or rejects.
+6. **Equipment QR Code** — Generate QR labels for master inventory records. Scanning opens the linked record after company sign-in.
+7. **Return Reminders** — Add an expected return date to equipment movement and track outstanding/overdue returns.
+8. **Management Overview** — Operational counts for inventory, movement records, overdue returns, purchase requests, open lost/damaged reports and team size.
+9. **Document Management** — Store PDF/JPG/PNG documents with category and review date; maximum 450 KB per file on the current Firestore-only setup.
+10. **Smart Alerts** — In-app alerts for low stock, overdue returns, calibration due dates, unresolved lost/damaged reports and expiring documents.
 
-### Enterprise — proposed RM199/month
-For multi-site operators and larger contractors.
-- Multiple stores, projects and locations.
-- Stock/equipment transfer between locations.
-- Department/project-level access and reporting.
-- Advanced management dashboard and consolidated reports.
-- Configurable approval workflows (purchase requests, transfers and write-offs).
-- Extended backup/retention and onboarding support.
-- Custom limits and additional integrations by agreement.
+## Technical constraints on the current Firebase Spark setup
+- The app uses Firestore; no paid Firebase Storage or Cloud Functions are enabled.
+- Documents are stored in Firestore records, not Firebase Storage. Keep each file at or below 450 KB.
+- Smart Alerts are calculated when the app is opened. Background push notifications and scheduled server alerts are not enabled.
+- QR artwork is generated through an external QR image service; QR links require the user to sign in to the matching company.
+- Client-side UI checks are not a substitute for server-enforced subscription billing or secure entitlements.
+- Firestore security rules must be published in Firebase Console before the new team invitations and Operations Hub collections can be used.
+- Do not enable Firebase Blaze billing without the Owner's explicit approval.
 
-> Pricing and feature limits are proposals, not active billing entitlements. Final prices should be validated with pilot customers.
+## Rollout status
+- Operations Hub UI and client-side workflows have been added to the website code.
+- Team invitations and Owner role management have been added.
+- Firestore rules for invitations, audit logs and Operations Hub collections have been updated in firestore.rules, but still require publication in Firebase Console.
+- GitHub Pages deployment must show Success before testing the website.
+- End-to-end testing with an Owner, User and Viewer account is still required before calling the ten functions production-ready.
+- The Android APK loads the same live website UI; website-only updates appear after the app is refreshed/reopened. Native Android changes still require an APK rebuild.
 
-## Premium feature delivery phases
-
-### Phase 1 — Trust and monetisation foundation
-1. Add a clear plan/billing page and show each company's current plan.
-2. Implement server-enforced Basic quota: four new inventory records per company per Malaysia calendar day.
-3. Add quota counter and upgrade prompt without blocking reads or edits.
-4. Add secure subscription status and expiry handling; do not rely on a browser-only premium flag.
-5. Add owner-facing member invitation and role management.
-
-### Phase 2 — Control and accountability
-1. Activity/audit log for create, edit, delete, issue, return and transfer events.
-2. Digital handover with recipient/sender confirmation and photo evidence.
-3. Outstanding return, damaged/lost item and low-stock alerts.
-4. QR code per asset with a safe authenticated detail view.
-
-### Phase 3 — Maintenance and reporting
-1. Calibration/inspection/maintenance schedules.
-2. Due-date reminders and overdue dashboard.
-3. PDF/Excel export and monthly management report.
-4. Asset history and utilisation reporting.
-
-### Phase 4 — Enterprise operations
-1. Multi-store and multi-project hierarchy.
-2. Transfer and approval workflows.
-3. Role permissions by location/project.
-4. Consolidated company dashboard, retention controls and integrations.
-
-## Important implementation and security rules
-
-- The quota is **company-wide**, not per individual user, so adding more free accounts does not multiply the allowance.
-- Count one new master inventory record in Tools, Measurement, Special Tools, Consumables or Oil List as one item. Equipment Movement logs are operational transactions and do not consume this inventory-item quota.
-- Updates to existing records, searches, viewing, exports and returns do not consume a new-item allowance.
-- Do not implement the quota as localStorage or a client-only counter: users could bypass it or reset it. Enforce it on a trusted backend with an atomic transaction, and verify the subscription status on the server.
-- Firebase Cloud Functions / trusted backend deployment may require moving the Firebase project from Spark to Blaze. Confirm billing, budget alerts and expected costs before enabling it. Do not enable paid billing without the owner's approval.
-- Never delete, hide or overwrite existing Basic customer records when a quota is reached or a subscription expires. Block only new item creation; keep read/export and account data access available.
-- Apply changes to the shared website code so the Android WebView APK stays in sync. Native Android changes still require a new APK build.
-- Test company isolation, owner/staff/viewer permissions, quota concurrency, midnight reset in Malaysia time, subscription expiry and backup/restore before public launch.
-
-## Current status
-- Company registration and initial company-scoped Firestore structure have been added.
-- This roadmap is a product plan. The quota, billing, invitations, audit log, QR workflow, maintenance system and enterprise features are not represented as completed until implemented and tested.
+## Data safety
+- Existing inventory and movement records must remain available.
+- Reaching the Basic daily allowance or a future subscription expiry must not delete or hide existing records.
+- User and Viewer cannot delete existing records; Owner retains deletion rights.
