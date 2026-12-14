@@ -62,7 +62,7 @@ async function createInvitation(event) {
  try {
   const ref=doc(companyPath('invitations'));
   const expiresAt=Timestamp.fromDate(new Date(Date.now()+7*86400000));
-  await setDoc(ref,{email,role,name:'',status:'pending',createdBy:ctx.user.uid,createdAt:serverTimestamp(),expiresAt});
+  await setDoc(ref,{email,role,name:'',companyName:ctx.companyName,status:'pending',createdBy:ctx.user.uid,createdAt:serverTimestamp(),expiresAt});
   await logActivity('team_invite_created','Created a '+role+' invitation for '+email,{invitationId:ref.id});
   const code=ctx.companyId+'.'+ref.id;
   result.hidden=false;result.textContent='Invitation created for '+email+'. Code: '+code+' · Valid for 7 days. Share this code privately with the employee.';
@@ -88,15 +88,14 @@ async function joinCompany(event) {
   if(String(invitation.email||'').toLowerCase()!==email)throw Error('Use the same email address that received the invitation.');
   const expiry=invitation.expiresAt?.toDate?invitation.expiresAt.toDate():new Date(invitation.expiresAt);
   if(!expiry||expiry.getTime()<Date.now())throw Error('This invitation has expired. Ask the Owner for a new code.');
-  const companySnap=await getDoc(doc(joinDb,'companies',companyId));
-  if(!companySnap.exists())throw Error('Company workspace no longer exists.');
+  const companyName=invitation.companyName||'the company';
   const memberRole=invitation.role==='viewer'?'viewer':'staff';
   await setDoc(doc(joinDb,'companies',companyId,'members',credential.user.uid),{uid:credential.user.uid,email,name,role:memberRole,active:true,invitationId:inviteId,createdAt:serverTimestamp()});
   await setDoc(doc(joinDb,'accounts',credential.user.uid),{uid:credential.user.uid,companyId,role:memberRole,active:true,createdAt:serverTimestamp()});
-  await setDoc(doc(joinDb,'member_profiles',credential.user.uid),{fullName:name,company:companySnap.data().name||'',email,updatedAt:serverTimestamp()},{merge:true});
+  await setDoc(doc(joinDb,'member_profiles',credential.user.uid),{fullName:name,company:companyName,email,updatedAt:serverTimestamp()},{merge:true});
   await updateDoc(doc(joinDb,'companies',companyId,'invitations',inviteId),{status:'accepted',acceptedUid:credential.user.uid,acceptedAt:serverTimestamp()});
   $('joinCompanyModal').classList.remove('show');
-  alert('You have joined '+(companySnap.data().name||'the company')+'. Please sign in with your new account.');
+  alert('You have joined '+companyName+'. Please sign in with your new account.');
   await signOut(joinAuth);
   $('loginPage').classList.add('active');
  } catch(err) {
