@@ -1,0 +1,79 @@
+name: Build signed WORKSTATION release APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: workstation-release-publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Decode private signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WORKSTATION_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing WORKSTATION_KEYSTORE_BASE64 secret" && exit 1)
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+
+      - name: Build signed release APK
+        env:
+          WORKSTATION_STORE_FILE: release-keystore.jks
+          WORKSTATION_STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
+          WORKSTATION_KEY_ALIAS: ${{ secrets.WORKSTATION_KEY_ALIAS }}
+          WORKSTATION_KEY_PASSWORD: ${{ secrets.WORKSTATION_KEY_PASSWORD }}
+        run: |
+          test -n "$WORKSTATION_STORE_PASSWORD"
+          test -n "$WORKSTATION_KEY_ALIAS"
+          test -n "$WORKSTATION_KEY_PASSWORD"
+          gradle -p android assembleRelease
+
+      - name: Verify APK signature
+        run: |
+          $ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORKSTATION-signed-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Prepare website download
+        run: |
+          mkdir -p downloads
+          cp android/app/build/outputs/apk/release/app-release.apk downloads/WORKSTATION.apk
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website with signed APK
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: .
+
+      - name: Deploy website with signed APK
+        id: deployment
+        uses: actions/deploy-pages@v4
