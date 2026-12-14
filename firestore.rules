@@ -61,6 +61,7 @@ service cloud.firestore {
            request.resource.data.invitationId is string &&
            exists(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)) &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.status == "pending" &&
+           get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.expiresAt > request.time &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.email == request.auth.token.email &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.role == request.resource.data.role)
         );
