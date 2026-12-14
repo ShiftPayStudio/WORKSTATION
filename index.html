@@ -21,7 +21,7 @@
 <section class="page" id="toolsMeasurementPage">
 <div class="section-head"><div><h2>Tools & Measurement</h2><p>SEPARATE MASTER LISTS</p></div><button class="btn" onclick="showPage('homePage')">← Home</button></div>
 <div class="panel">
-<div class="section-head"><div><h2 style="font-size:21px">TOOLS</h2><p>General tools and equipment</p></div><button class="btn primary" onclick="openAssetForm('tools')">＋ Add Tool</button></div>
+<div class="section-head"><div><h2 style="font-size:21px">TOOLS</h2><p>General tools and equipment</p></div><div class="row"><button class="btn" onclick="shareAssetList('tools')">↗ Share All Tools</button><button class="btn primary" onclick="openAssetForm('tools')">＋ Add Tool</button></div></div>
 <form id="toolsAssetForm" class="panel" hidden onsubmit="saveAsset(event,'tools')"><h3 id="toolsFormTitle">ADD TOOL</h3>
 <div class="grid">
 <div class="field"><label>TOOL NAME</label><input id="toolsName" required></div><div class="field"><label>SERIAL NUMBER</label><input id="toolsSerial"></div>
@@ -31,7 +31,7 @@
 <input class="search" id="toolsSearch" placeholder="Search tool / serial number / model..."><div class="stats"><div class="stat"><span class="muted">TOTAL TOOLS</span><b id="toolsCount">0</b></div></div>
 <div class="table-wrap"><table><thead><tr><th>NO.</th><th>TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th><th>EDIT / REMOVE</th></tr></thead><tbody id="toolsAssetBody"><tr><td colspan="8">Loading...</td></tr></tbody></table></div></div>
 <div class="panel">
-<div class="section-head"><div><h2 style="font-size:21px">MEASUREMENT</h2><p>Measuring instruments and calibration</p></div><button class="btn primary" onclick="openAssetForm('measurement')">＋ Add Measurement</button></div>
+<div class="section-head"><div><h2 style="font-size:21px">MEASUREMENT</h2><p>Measuring instruments and calibration</p></div><div class="row"><button class="btn" onclick="shareAssetList('measurement')">↗ Share All Measurement</button><button class="btn primary" onclick="openAssetForm('measurement')">＋ Add Measurement</button></div></div>
 <form id="measurementAssetForm" class="panel" hidden onsubmit="saveAsset(event,'measurement')"><h3 id="measurementFormTitle">ADD MEASUREMENT</h3>
 <div class="grid">
 <div class="field"><label>INSTRUMENT NAME</label><input id="measurementName" required></div><div class="field"><label>SERIAL NUMBER</label><input id="measurementSerial"></div>
@@ -143,9 +143,50 @@ function renderAssetTable(type){
   body.append(tr);
  });
 }
+
+async function shareAssetList(type){
+ if(!activeMember())return alert('Sila login semula.');
+ const list=assetRows.filter(r=>r.type===type);
+ if(!list.length)return alert('Tiada rekod untuk dikongsi.');
+ try{
+  const shareRef=doc(collection(db,'shared_views')),batch=writeBatch(db);
+  batch.set(shareRef,{public:true,kind:'asset-list',assetType:type,title:type==='tools'?'TOOLS MASTER LIST':'MEASUREMENT MASTER LIST',createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:list.length});
+  for(const r of list)batch.set(doc(db,'shared_views',shareRef.id,'records',r.id),{type:r.type,name:r.name||'',serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',range:r.range||'',calibrationDate:r.calibrationDate||'',dueDate:r.dueDate||'',photos:r.photos||[]});
+  await batch.commit();
+  const link=location.origin+location.pathname+'?share='+shareRef.id;
+  try{await navigator.clipboard.writeText(link)}catch{}
+  alert('Pautan baca sahaja berjaya dibuat:\n'+link);
+ }catch(err){alert('Share gagal: '+err.message)}
+}
+window.shareAssetList=shareAssetList;
 async function removeAsset(id){if(role!=='owner'||!confirm('Remove this item permanently?'))return;try{await deleteDoc(doc(db,'tool_measurement',id));await loadAssetRows()}catch(err){alert('Remove gagal: '+err.message)}}
 $('toolsSearch').oninput=()=>renderAssetTable('tools');$('measurementSearch').oninput=()=>renderAssetTable('measurement');
-async function loadShared(){showPage('sharedPage');try{const id=new URLSearchParams(location.search).get('share');const parent=await getDoc(doc(db,'shared_views',id));if(!parent.exists()||parent.data().public!==true)throw Error('Shared link tidak sah atau telah dipadam.');const snap=await getDocs(collection(db,'shared_views',id,'records'));const body=$('sharedBody');body.innerHTML='';const sharedRecords=snap.docs.map(d=>d.data()).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||'')));sharedRecords.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td>';['NO.','DATE & BORROWER','PHOTO','TOOLS LIST'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));const pc=tr.children[2];if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);pc.append(im);const c=document.createElement('small');c.textContent=r.photos.length+' photo(s)';pc.append(c)}body.append(tr)});if(!snap.size)body.innerHTML='<tr><td colspan="5">No records in this share.</td></tr>'}catch(err){$('sharedBody').innerHTML='<tr><td colspan="5">'+esc(err.message)+'</td></tr>'}}
+
+async function loadShared(){
+ showPage('sharedPage');
+ try{
+  const id=new URLSearchParams(location.search).get('share');if(!id)throw Error('Shared link tidak sah.');
+  const parent=await getDoc(doc(db,'shared_views',id));if(!parent.exists()||parent.data().public!==true)throw Error('Shared link tidak sah atau telah dipadam.');
+  const meta=parent.data(),snap=await getDocs(collection(db,'shared_views',id,'records')),body=$('sharedBody');body.innerHTML='';
+  if(meta.kind==='asset-list'){
+   const type=meta.assetType,cols=type==='tools'?['NO.','TOOL NAME','PHOTO','SERIAL NO.','MODEL','BRAND','CONDITION']:['NO.','INSTRUMENT','PHOTO','SERIAL NO.','MODEL','BRAND','RANGE','CALIBRATION DATE','DUE DATE','STATUS'];
+   $('sharedPage').querySelector('h2').textContent=meta.title||'SHARED MASTER LIST';
+   $('sharedPage').querySelector('thead').innerHTML='<tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr>';
+   const rows=snap.docs.map(d=>d.data()).sort((x,y)=>String(x.name||'').localeCompare(String(y.name||'')));
+   rows.forEach((r,i)=>{
+    const vals=type==='tools'?[String(i+1).padStart(3,'0'),esc(r.name),null,esc(r.serial||'—'),esc(r.model||'—'),esc(r.brand||'—'),esc(r.condition||'—')]:[String(i+1).padStart(3,'0'),esc(r.name),null,esc(r.serial||'—'),esc(r.model||'—'),esc(r.brand||'—'),esc(r.range||'—'),fmt(r.calibrationDate),fmt(r.dueDate),calibrationStatus(r.dueDate).label];
+    const tr=document.createElement('tr');tr.innerHTML=vals.map(v=>'<td>'+(v===null?'':v)+'</td>').join('');
+    if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);tr.children[2].append(im);const c=document.createElement('small');c.textContent=r.photos.length+' photo(s)';tr.children[2].append(c)}else tr.children[2].textContent='—';
+    body.append(tr);
+   });
+   if(!rows.length)body.innerHTML='<tr><td colspan="'+cols.length+'">No records in this share.</td></tr>';
+   return;
+  }
+  const rows=snap.docs.map(d=>d.data()).sort((x,y)=>String(y.borrowDate||'').localeCompare(String(x.borrowDate||'')));
+  rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td>';const pc=tr.children[2];if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);pc.append(im);const c=document.createElement('small');c.textContent=r.photos.length+' photo(s)';pc.append(c)}body.append(tr)});
+  if(!rows.length)body.innerHTML='<tr><td colspan="5">No records in this share.</td></tr>';
+ }catch(err){$('sharedBody').innerHTML='<tr><td colspan="10">'+esc(err.message)+'</td></tr>'}
+}
 if(isSharedRoute){ $('loginPage').classList.remove('active');$('rolePill').textContent='SHARED VIEWER · READ ONLY';$('logoutBtn').hidden=true;loadShared()}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
