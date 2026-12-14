@@ -16,6 +16,7 @@ function logActivity(type,description,extra={}) {
  if(!ctx.companyId||!ctx.user)return Promise.resolve();
  return addDoc(companyPath('activity_logs'),{type,description,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp(),...extra}).catch(err=>console.warn('Activity log unavailable:',err.message));
 }
+window.workstationLogActivity=logActivity;
 function showTeamPanel() {
  const panel=$('teamManagementPanel');
  if(panel)panel.hidden=ctx.role!=='owner'||!ctx.companyId;
