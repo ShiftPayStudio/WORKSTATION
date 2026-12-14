@@ -1,0 +1,14 @@
+{
+  "name": "WORKSTATION - Oil & Gas Executive Edition",
+  "short_name": "WORKSTATION",
+  "description": "Oil and gas inventory, oil stock and issue-return control.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090c0b",
+  "theme_color": "#0a0d0c",
+  "icons": [
+    {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
