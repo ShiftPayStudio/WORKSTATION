@@ -263,7 +263,8 @@ async function saveConsumable(event){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
  const quantity=Number($('consumableQuantity').value);
  if(!Number.isFinite(quantity)||quantity<0)return alert('Masukkan quantity yang sah.');
- const minimumQuantity=Number($('consumableMinimum').value||0);if(!Number.isFinite(minimumQuantity)||minimumQuantity<0)return alert('Masukkan paras minimum yang sah.');\n const data={name:$('consumableName').value.trim(),quantity,minimumQuantity,unit:'PCS',note:$('consumableNote').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ const minimumQuantity=Number($('consumableMinimum').value||0);if(!Number.isFinite(minimumQuantity)||minimumQuantity<0)return alert('Masukkan paras minimum yang sah.');
+ const data={name:$('consumableName').value.trim(),quantity,minimumQuantity,unit:'PCS',note:$('consumableNote').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  if(!data.name)return alert('Masukkan nama consumable.');
  const btn=$('consumableSaveBtn');btn.disabled=true;
  try{if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else {if(!(await canCreateBasicItem()))return;await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});}closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')}
@@ -305,7 +306,8 @@ async function saveOil(event){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
  const stall=Number($('oilStall').value),chemicalStorage=Number($('oilChemical').value);
  if(!Number.isInteger(stall)||stall<0||!Number.isInteger(chemicalStorage)||chemicalStorage<0)return alert('Masukkan kuantiti PCS yang sah.');
- const minStall=Number($('oilMinStall').value||0),minChemical=Number($('oilMinChemical').value||0);if(!Number.isInteger(minStall)||minStall<0||!Number.isInteger(minChemical)||minChemical<0)return alert('Masukkan paras minimum yang sah.');\n const data={equipment:$('oilEquipment').value.trim(),name:$('oilName').value.trim(),stall,chemicalStorage,minStall,minChemical,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ const minStall=Number($('oilMinStall').value||0),minChemical=Number($('oilMinChemical').value||0);if(!Number.isInteger(minStall)||minStall<0||!Number.isInteger(minChemical)||minChemical<0)return alert('Masukkan paras minimum yang sah.');
+ const data={equipment:$('oilEquipment').value.trim(),name:$('oilName').value.trim(),stall,chemicalStorage,minStall,minChemical,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  if(!data.equipment||!data.name)return alert('Masukkan Equipment dan Oil Name.');
  const btn=$('oilSaveBtn');btn.disabled=true;
  try{
