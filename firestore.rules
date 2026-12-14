@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn() && request.auth.uid == "teACHgF4LPWK3L3pV11dkDDtbkf1";
+    }
+    function activeMember() {
+      return signedIn() && (
+        isOwner() ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "viewer" &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true)
+      );
+    }
+    match /users/{userId} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == userId);
+      allow create, update, delete: if isOwner();
+    }
+    match /inventory/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
+    match /oil_register/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
+    match /movements/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
+    match /photo_logs/{id} {
+      allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
+    match /activity_logs/{id} {
+      allow read, create: if activeMember();
+      allow update, delete: if isOwner();
+    }
+  }
+}
