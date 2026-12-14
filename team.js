@@ -1,8 +1,8 @@
-import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,addDoc,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const app=getApp(),auth=getAuth(app),db=getFirestore(app);
+const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};\nconst app=getApp(),auth=getAuth(app),db=getFirestore(app);\nconst joinApp=initializeApp(firebaseConfig,'workstation-team-join'),joinAuth=getAuth(joinApp),joinDb=getFirestore(joinApp);
 const $=id=>document.getElementById(id);
 let ctx={user:null,companyId:null,role:null,companyName:''};
 const companyPath=(name)=>collection(db,'companies',ctx.companyId,name);
@@ -91,10 +91,10 @@ async function joinCompany(event) {
   if(!expiry||expiry.getTime()<Date.now())throw Error('This invitation has expired. Ask the Owner for a new code.');
   const companySnap=await getDoc(doc(db,'companies',companyId));
   if(!companySnap.exists())throw Error('Company workspace no longer exists.');
-  await setDoc(doc(db,'companies',companyId,'members',credential.user.uid),{uid:credential.user.uid,email,name,role:invitation.role==='viewer'?'viewer':'staff',active:true,invitationId:code,createdAt:serverTimestamp()});
-  await setDoc(doc(db,'accounts',credential.user.uid),{uid:credential.user.uid,companyId,role:invitation.role==='viewer'?'viewer':'staff',active:true,createdAt:serverTimestamp()});
-  await setDoc(doc(db,'member_profiles',credential.user.uid),{fullName:name,company:companySnap.data().name||'',email,updatedAt:serverTimestamp()},{merge:true});
-  await updateDoc(doc(db,'companies',companyId,'invitations',code),{status:'accepted',acceptedUid:credential.user.uid,acceptedAt:serverTimestamp()});
+  await setDoc(doc(joinDb,'companies',companyId,'members',credential.user.uid),{uid:credential.user.uid,email,name,role:invitation.role==='viewer'?'viewer':'staff',active:true,invitationId:code,createdAt:serverTimestamp()});
+  await setDoc(doc(joinDb,'accounts',credential.user.uid),{uid:credential.user.uid,companyId,role:invitation.role==='viewer'?'viewer':'staff',active:true,createdAt:serverTimestamp()});
+  await setDoc(doc(joinDb,'member_profiles',credential.user.uid),{fullName:name,company:companySnap.data().name||'',email,updatedAt:serverTimestamp()},{merge:true});
+  await updateDoc(doc(joinDb,'companies',companyId,'invitations',inviteId),{status:'accepted',acceptedUid:credential.user.uid,acceptedAt:serverTimestamp()});
   $('joinCompanyModal').classList.remove('show');
   alert('You have joined '+(companySnap.data().name||'the company')+'. Please sign in with your new account.');
   await signOut(auth);
