@@ -31,6 +31,7 @@ jobs:
           Path("/tmp/workstation-inline.mjs").write_text(scripts[0], encoding="utf-8")
           PY
           node --check /tmp/workstation-inline.mjs
+          node --check team.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload site
