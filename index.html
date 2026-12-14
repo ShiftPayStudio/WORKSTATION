@@ -97,7 +97,13 @@ function openAssetForm(type,id=null){
 function closeAssetForm(type){$(type+'AssetForm').hidden=true;$(type+'AssetForm').reset();assetEditing[type]=null;assetOldPhotos[type]=[];$(type+'PhotoPreview').innerHTML=''}
 function renderAssetPhotoPreview(type){
  const box=$(type+'PhotoPreview');box.innerHTML='';
- assetOldPhotos[type].forEach(src=>{const im=document.createElement('img');im.src=src;box.append(im)});
+ assetOldPhotos[type].forEach((src,index)=>{
+  const wrap=document.createElement('div');wrap.style.position='relative';
+  const im=document.createElement('img');im.src=src;im.style.width='100%';im.style.height='80px';im.style.objectFit='cover';im.style.borderRadius='9px';
+  const del=document.createElement('button');del.type='button';del.textContent='×';del.className='btn danger';del.style.position='absolute';del.style.right='3px';del.style.top='3px';del.style.padding='2px 8px';
+  del.title='Remove this saved photo';del.onclick=()=>{assetOldPhotos[type].splice(index,1);renderAssetPhotoPreview(type)};
+  wrap.append(im,del);box.append(wrap);
+ });
  [...$(type+'Photos').files].forEach(file=>{const im=document.createElement('img');im.src=URL.createObjectURL(file);box.append(im)});
 }
 ['tools','measurement'].forEach(type=>$(type+'Photos').addEventListener('change',()=>renderAssetPhotoPreview(type)));
