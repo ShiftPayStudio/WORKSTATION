@@ -69,9 +69,25 @@ service cloud.firestore {
         allow delete: if isCompanyOwner(companyId) && userId != request.auth.uid;
       }
 
+      match /lost_damaged/{recordId} {
+        allow read, create, update: if isCompanyMember(companyId);
+        allow delete: if isCompanyOwner(companyId);
+      }
+      match /purchase_requests/{requestId} {
+        allow read, create: if isCompanyMember(companyId);
+        allow update, delete: if isCompanyOwner(companyId);
+      }
+      match /equipment_documents/{documentId} {
+        allow read, create: if isCompanyMember(companyId);
+        allow update, delete: if isCompanyOwner(companyId);
+      }
+      match /equipment_qr/{qrId} {
+        allow read, create, update: if isCompanyMember(companyId);
+        allow delete: if isCompanyOwner(companyId);
+      }
       match /{collectionName}/{documentId} {
         allow read, create, update: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables"] && isCompanyMember(companyId);
-        allow delete: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables", "activity_logs"] && isCompanyOwner(companyId);
+        allow delete: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables"] && isCompanyOwner(companyId);
       }
       match /activity_logs/{logId} {
         allow read, create: if isCompanyMember(companyId);
