@@ -42,6 +42,11 @@ service cloud.firestore {
       allow list: if false;
       allow create: if activeMember();
       allow update, delete: if isOwner();
+
+      match /records/{recordId} {
+        allow get, list: if get(/databases/$(database)/documents/shared_views/$(id)).data.public == true;
+        allow create, update, delete: if activeMember();
+      }
     }
     match /tool_measurement/{id} {
       allow read, create, update: if activeMember();
