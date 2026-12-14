@@ -415,18 +415,46 @@ async function globalSearch(){
  if(!activeMember()){status.textContent='Please sign in to search records.';return}
  status.textContent='Searching all inventory and movement records…';
  try{
-  const snaps=await Promise.all([getDocs(collection(db,'tool_measurement')),getDocs(collection(db,'consumables')),getDocs(collection(db,'oil_register')),getDocs(collection(db,'equipment_records'))]);
-  const assets=snaps[0].docs.map(d=>({id:d.id,...d.data()})),cons=snaps[1].docs.map(d=>({id:d.id,...d.data()})),oils=snaps[2].docs.map(d=>({id:d.id,...d.data()})),moves=snaps[3].docs.map(d=>({id:d.id,...d.data()}));
-  const has=v=>String(v??'').toLowerCase().includes(q);let t=null;
-  const a=assets.find(r=>[r.name,r.serial,r.model,r.brand,r.range].some(has));
-  if(a)t={page:a.type==='special'?'specialToolsPage':'toolsMeasurementPage',field:a.type==='special'?'specialSearch':a.type==='measurement'?'measurementSearch':'toolsSearch',label:a.name};
-  if(!t){const o=oils.find(r=>[r.equipment,r.name].some(has));if(o)t={page:'oilListPage',field:'oilSearch',label:o.name||o.equipment}}
-  if(!t){const c=cons.find(r=>[r.name,r.note].some(has));if(c)t={page:'consumablePage',field:'consumableSearch',label:c.name}}
-  if(!t){const m=moves.find(r=>[r.borrower,r.sender,...(r.tools||[])].some(has));if(m)t={page:'storagePage',field:'searchRecords',label:(m.tools||[]).find(has)||m.borrower}}
-  if(!t){status.textContent='No matching record found for "'+q+'".';return}
-  showPage(t.page);const filter=$(t.field);filter.value=q;filter.dispatchEvent(new Event('input',{bubbles:true}));
-  status.textContent='Found: '+t.label+' — opening the matching list.';
-  setTimeout(()=>{const hit=[...document.querySelectorAll('#'+t.page+' tbody tr')].find(row=>row.textContent.toLowerCase().includes(q));if(hit){hit.classList.add('search-hit');hit.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>hit.classList.remove('search-hit'),4500)}},250);
+  const names=['TOOLS / MEASUREMENT','CONSUMABLE STOCK','OIL LIST','EQUIPMENT MOVEMENT'];
+  const paths=['tool_measurement','consumables','oil_register','equipment_records'];
+  const results=await Promise.all(paths.map(async path=>{
+   try{const snap=await getDocs(collection(db,path));return {path,rows:snap.docs.map(d=>({id:d.id,...d.data()})),error:null}}
+   catch(error){return {path,rows:[],error}}
+  }));
+  const searchable=value=>{
+   if(value===null||value===undefined)return '';
+   if(typeof value==='string'||typeof value==='number'||typeof value==='boolean')return String(value);
+   if(Array.isArray(value))return value.map(searchable).join(' ');
+   if(typeof value==='object')return Object.values(value).map(searchable).join(' ');
+   return '';
+  };
+  const found=[];
+  results.forEach(result=>result.rows.forEach(row=>{
+   if(searchable(row).toLowerCase().includes(q))found.push({path:result.path,row});
+  }));
+  if(!found.length){
+   const failed=results.filter(r=>r.error);
+   status.textContent=failed.length
+    ? 'No match in accessible records. Some lists could not be searched بسبب permission: '+failed.map(r=>r.path).join(', ')+'.'
+    : 'No matching record found for "'+q+'". Check spelling or try another keyword.';
+   return;
+  }
+  const match=found[0],r=match.row;let target;
+  if(match.path==='tool_measurement'){
+   const type=r.type||'tools';
+   target={page:type==='special'?'specialToolsPage':'toolsMeasurementPage',field:type==='special'?'specialSearch':type==='measurement'?'measurementSearch':'toolsSearch'};
+  }else if(match.path==='consumables')target={page:'consumablePage',field:'consumableSearch'};
+  else if(match.path==='oil_register')target={page:'oilListPage',field:'oilSearch'};
+  else target={page:'storagePage',field:'searchRecords'};
+  showPage(target.page);
+  const filter=$(target.field);filter.value=q;filter.dispatchEvent(new Event('input',{bubbles:true}));
+  const failed=results.filter(x=>x.error);
+  status.textContent='Found '+found.length+' matching record(s). Opening '+(r.name||r.equipment||r.borrower||r.sender||'record')+'.'+(failed.length?' Note: '+failed.map(x=>x.path+' unavailable').join(', '):'');
+  setTimeout(()=>{
+   const rows=[...document.querySelectorAll('#'+target.page+' tbody tr')];
+   const hit=rows.find(row=>row.textContent.toLowerCase().includes(q));
+   if(hit){hit.classList.add('search-hit');hit.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>hit.classList.remove('search-hit'),4500)}
+  },350);
  }catch(err){status.textContent='Search failed: '+err.message}
 }
 window.globalSearch=globalSearch;
