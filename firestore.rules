@@ -25,7 +25,7 @@ service cloud.firestore {
     match /companies/{companyId} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow get: if isCompanyMember(companyId) || (signedIn() && resource.data.ownerUid == request.auth.uid);
-      allow list: if false;
+      allow list: if isOwner();
       allow update: if isCompanyOwner(companyId) && request.resource.data.ownerUid == resource.data.ownerUid;
       allow delete: if false;
 
@@ -50,7 +50,7 @@ service cloud.firestore {
       match /members/{userId} {
         allow get, list: if signedIn() && (request.auth.uid == userId || isCompanyOwner(companyId));
         allow create: if signedIn() && (
-          (request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
+          (isOwner() && request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
            request.resource.data.role == "owner" &&
            get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid) ||
           (isCompanyOwner(companyId) && request.resource.data.role in ["staff", "viewer"]) ||
@@ -108,11 +108,12 @@ service cloud.firestore {
     match /accounts/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
       allow list: if false;
-      allow create: if signedIn() && request.auth.uid == userId &&
+      allow create, update: if signedIn() && request.auth.uid == userId &&
         request.resource.data.uid == request.auth.uid &&
-        isCompanyMember(request.resource.data.companyId) &&
-        get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"];
-      allow update, delete: if false;
+        ((isOwner() && request.resource.data.role == "owner") ||
+         (isCompanyMember(request.resource.data.companyId) &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]));
+      allow delete: if false;
     }
     match /member_profiles/{userId} {
       allow read, create, update: if signedIn() && request.auth.uid == userId;
