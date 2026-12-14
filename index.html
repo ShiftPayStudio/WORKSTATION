@@ -49,34 +49,6 @@
 <section class="page active" id="loginPage"><div class="login-card"><div class="mark" style="margin:auto">W</div><h2>USER LOGIN</h2><p class="muted" style="text-align:center">Secure access to WORKSTATION</p><form id="loginForm"><div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" id="loginBtn">LOGIN</button></form><p class="hint">Existing users sign in with their company account.</p><button class="btn" type="button" id="openCompanyRegister" style="width:100%;margin-top:12px">＋ REGISTER YOUR COMPANY</button><div id="loginError" class="notice" hidden></div></div></section>
 <section class="page" id="homePage">
 <div class="home-hero"><div class="home-hero-copy"><span class="eyebrow">WORKSTATION · OIL & GAS OPERATIONS</span><h2>TOOLS & EQUIPMENT<br>MANAGEMENT</h2><p>Centralised workspace for equipment movement, records and inventory control.</p></div><div class="home-hero-mark">W</div></div>
-<div class="panel plan-panel-compact" id="planPanel">
- <div class="plan-head"><div><span class="eyebrow">WORKSTATION PLANS</span><h2>Workspace plan</h2><p id="planCompanyName">Company workspace</p></div><span class="pill" id="currentPlanBadge">BASIC · FREE</span></div>
- <div class="plan-summary">
-  <div class="plan-metric"><span>NEW ITEMS TODAY</span><b id="dailyQuotaCount">— / 4</b><small id="dailyQuotaReset">Loading today's usage…</small></div>
-  <div class="plan-metric"><span>SUBSCRIPTION</span><b id="subscriptionStatusText">Basic · Free</b><small id="subscriptionStatusHint">Your existing records remain available.</small></div>
- </div>
- <p class="plan-quota-note" id="quotaNotice">Basic plan: up to 4 new master inventory items per company per Malaysia calendar day. Editing existing items and Equipment Movement records are not counted.</p>
- <details class="plan-benefits">
-  <summary><span><b>Explore paid features</b><small>10 features for inventory and operations</small></span><span class="plan-toggle">＋</span></summary>
-  <div class="benefit-grid">
-   <div class="benefit-item"><i>01</i><span><b>Team management</b><small>Manage more employees under one company workspace.</small></span></div>
-   <div class="benefit-item"><i>02</i><span><b>Role-based access</b><small>Assign Owner, User and Viewer permissions.</small></span></div>
-   <div class="benefit-item"><i>03</i><span><b>Activity & audit history</b><small>Track who changed important inventory records.</small></span></div>
-   <div class="benefit-item"><i>04</i><span><b>Lost &amp; Damaged Equipment</b><small>Record missing or damaged items, last known location and responsible employee.</small></span></div>
-   <div class="benefit-item"><i>05</i><span><b>Purchase Requests</b><small>Employees request items; Owners or Managers approve or reject.</small></span></div>
-   <div class="benefit-item"><i>06</i><span><b>Equipment QR Code</b><small>Scan a unique code to view item details, location, status and movement history.</small></span></div>
-   <div class="benefit-item"><i>07</i><span><b>Return Reminders</b><small>Track equipment that has passed its return date.</small></span></div>
-   <div class="benefit-item"><i>08</i><span><b>Management Overview</b><small>See inventory value, borrowed and damaged items, team activity and stock status.</small></span></div>
-   <div class="benefit-item"><i>09</i><span><b>Document Management</b><small>Keep calibration certificates, inspection reports, manuals and equipment photos together.</small></span></div>
-   <div class="benefit-item"><i>10</i><span><b>Smart Alerts</b><small>Highlight low stock, overdue returns, expiring certificates and inspections due.</small></span></div>
-  </div>
- </details>
- <div class="plan-tier-grid">
-  <div class="plan-tier"><span class="eyebrow">GROWING TEAMS</span><b>PROFESSIONAL</b><strong>RM99 <small>/ month</small></strong><span>Up to 10 users</span></div>
-  <div class="plan-tier"><span class="eyebrow">LARGE OPERATIONS</span><b>ENTERPRISE</b><strong>RM199 <small>/ month</small></strong><span>Up to 30 users</span></div>
- </div>
- <p class="plan-disclaimer">Preview only · Payments and paid-feature activation are not enabled.</p>
-</div>
 <div class="home-global-search"><div class="home-search-label"><span class="eyebrow">QUICK FIND</span><span>Search any tool, equipment, oil or stock</span></div><div class="home-search-row"><input id="globalSearchInput" class="search" type="search" placeholder="Example: Pipe Wrench, Hydraulic, Hammer..."><button class="btn primary" type="button" onclick="globalSearch()">SEARCH</button></div><div id="globalSearchStatus" class="hint" aria-live="polite">Type a keyword to jump directly to its record.</div></div>
 <div class="home-section"><div class="home-section-head"><div><span class="eyebrow">OPERATIONS</span><h3>MOVEMENT & RECORDS</h3></div><span class="home-section-count">02 MODULES</span></div><div class="menu-grid home-grid">
 <button class="menu-card home-card" onclick="showPage('movementPage')"><span class="home-card-icon">⇄</span><span class="home-card-copy"><strong>Equipment Movement</strong><span>Record borrower, equipment photos and delivery details.</span></span><span class="home-card-arrow">↗</span></button>
