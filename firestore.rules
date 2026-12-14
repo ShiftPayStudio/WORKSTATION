@@ -9,7 +9,7 @@ service cloud.firestore {
       return signedIn() && (
         isOwner() ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "viewer" &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ["staff", "viewer"] &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true)
       );
     }
