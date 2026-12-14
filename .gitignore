@@ -1,0 +1,4 @@
+# Android signing material must never be committed
+android/app/release-keystore.jks
+android/app/*.keystore
+android/app/*.jks
