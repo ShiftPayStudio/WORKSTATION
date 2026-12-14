@@ -6,7 +6,9 @@ Gold + Black, mobile-first inventory and oil-stock workspace for field, workshop
 - `index.html` — sign-in, operations overview, inventory register, oil register, issue/return control, timestamped photo records, CSV exports, print/PDF and JSON backup.
 - `firestore.rules` — server-side Owner / Viewer permissions.
 - `manifest.webmanifest`, `icon.svg`, `sw.js` — installable PWA shell.
+- `android/` — native Android WebView wrapper (package `com.workstation.oilandgas`).
 - `.github/workflows/deploy.yml` — GitHub Pages deployment workflow.
+- `.github/workflows/build-apk.yml` — Android debug APK build and artifact upload.
 
 ## Firebase connection
 - Project ID: `workstation-43811`
@@ -32,4 +34,4 @@ The web client uses the registered Firebase Web App configuration. Firebase web 
 The first implementation stores resized photo data in Firestore photo-log documents. Firestore has a 1 MiB document limit; very large images may be rejected. A dedicated Firebase Storage bucket with Storage Security Rules is the recommended next step for production-scale photo libraries.
 
 ## Build status
-This repository currently contains the web/PWA source. It is not a compiled Android APK. An APK must be built and tested separately before it can be called installable.
+The Android wrapper source and automated debug-APK workflow are included. A compiled APK is available only after the GitHub Actions build succeeds; check the Actions run and download the `WORKSTATION-debug-apk` artifact. The debug APK is for testing, not a signed Play Store release.
