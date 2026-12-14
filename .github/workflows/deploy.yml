@@ -32,6 +32,7 @@ jobs:
           PY
           node --check /tmp/workstation-inline.mjs
           node --check team.js
+          node --check operations.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload site
