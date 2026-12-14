@@ -40,25 +40,19 @@ jobs:
       - name: Check keystore alias
         env:
           STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.WORKSTATION_KEY_ALIAS }}
         run: |
-          echo "Alias yang tersedia dalam keystore:"
           keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD"
-          if ! keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD" | grep -Fq "$KEY_ALIAS"; then
-            echo "ERROR: WORKSTATION_KEY_ALIAS tidak sepadan dengan alias dalam keystore."
-            exit 1
-          fi
-          echo "Alias secret sepadan."
+          keytool -list -keystore android/app/release-keystore.jks -storepass "$STORE_PASSWORD" | grep -Fq 'workstation-release' || (echo "Expected alias workstation-release was not found." && exit 1)
+          echo "Exact release alias confirmed."
 
       - name: Build signed release APK
         env:
           WORKSTATION_STORE_FILE: release-keystore.jks
           WORKSTATION_STORE_PASSWORD: ${{ secrets.WORKSTATION_KEYSTORE_PASSWORD }}
-          WORKSTATION_KEY_ALIAS: ${{ secrets.WORKSTATION_KEY_ALIAS }}
+          WORKSTATION_KEY_ALIAS: workstation-release
           WORKSTATION_KEY_PASSWORD: ${{ secrets.WORKSTATION_KEY_PASSWORD }}
         run: |
           test -n "$WORKSTATION_STORE_PASSWORD"
-          test -n "$WORKSTATION_KEY_ALIAS"
           test -n "$WORKSTATION_KEY_PASSWORD"
           gradle -p android assembleRelease
 
