@@ -71,7 +71,7 @@ async function createInvitation(event) {
   try {
    const emailjs=await import('https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/+esm');
    const publicKey=atob('RThiWDdHVjFk d3hXTDZ5UDk='.replace(/ /g,''));
-   await emailjs.send('service_shtxk68','template_qhkf4um',{
+   await emailjs.send('service_u7idnaz','template_qhkf4um',{
     email,company_name:ctx.companyName||'your company',
     access_role:role==='viewer'?'Viewer · Can add and edit, no delete':'User · Can add and edit',
     invitation_code:code,expiry_date:expiryDate
