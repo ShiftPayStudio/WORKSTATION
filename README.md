@@ -1,41 +1,30 @@
-# WORKSTATION — Oil & Gas Executive Edition
+# WORKSTATION — Tools & Equipment
 
-Release update: 14 December 2026 — Home timestamp camera routing, three access roles, read-only image snapshots and append-only audit history.
+Gold + black, mobile-first Oil & Gas equipment movement register.
 
-Gold + Black, mobile-first inventory and oil-stock workspace for field, workshop and store operations.
+## App scope
+- Firebase Email/Password login.
+- Home menu: Equipment Movement and Record Storage.
+- Movement record: borrower date/time and name, multiple photos, numbered tools list, delivery date/time and sender name.
+- One master Record Storage table with photo preview, full photo viewer, search and edit.
+- Owner can edit and delete. Staff can add and edit but cannot delete.
+- One global Share All Tools & Equipment action creates a read-only snapshot link.
+- Records remain in Firestore until the Owner deletes them.
 
-## Current source
-- `index.html` — sign-in, three dashboard KPIs, Home camera/timestamp capture routed to List Barang / List Minyak / Barang Keluar Masuk, separate registers, issue/return, read-only sharing with selected images, CSV exports, active-page print/PDF, JSON backup and audit history.
-- `firestore.rules` — server-side Owner / Staff / Public Viewer access and append-only audit log permissions.
-- `manifest.webmanifest`, `icon.svg`, `sw.js` — installable PWA shell.
-- `android/` — native Android WebView wrapper (package `com.workstation.oilandgas`).
-- `.github/workflows/deploy.yml` — GitHub Pages deployment workflow.
-- `.github/workflows/build-apk.yml` — Android debug APK build and artifact upload.
+## Firebase setup
+Project: workstation-43811. Enable Email/Password under Firebase Authentication and add shiftpaystudio.github.io to Authentication → Settings → Authorized domains.
 
-## Firebase connection
-- Project ID: `workstation-43811`
-- Firestore region: `asia-southeast1`
-- Android package reserved: `com.workstation.oilandgas`
+The Owner account is identified by the existing owner UID in firestore.rules. Staff accounts must first be created in Firebase Authentication, then the Owner creates users/{uid} with:
+```json
+{ "role": "staff", "active": true }
+```
 
-The web client uses the registered Firebase Web App configuration. Firebase web API keys identify the project and are not passwords. Never commit passwords, OTPs, private keys or service-account JSON.
+Publish the updated firestore.rules in Firebase Console → Firestore Database → Rules. The app requires permissions for equipment_records and read-only public shared_views/{shareId}/records snapshots. The Owner alone can delete source records and manage user role documents.
 
-## Roles
-- **Owner**: read, create, edit and delete all records.
-- **Staff / Viewer**: read, create and edit records; delete is denied by Firestore rules.
-- **Public Viewer**: no sign-in; can only read a published snapshot through its unique share link. The shared snapshot cannot modify source records.
-- Staff accounts must first exist in Firebase Authentication. The Owner then creates `users/{uid}` with `{ "role": "staff", "active": true }`. Legacy `{ "role": "viewer", "active": true }` profiles are also accepted as Staff permissions.
-- Edits and removals preserve before-state snapshots in `activity_logs`. Firestore rules make this collection append-only (no update/delete). Movement and oil stock transactions also append audit events. This is an audit trail, not a cryptographically tamper-proof ledger.
+## Photo size
+To avoid requiring a paid Firebase Storage upgrade, this version compresses photos in the browser and stores them with each Firestore record. Total compressed photo data is limited to 700 KB per record. Firestore has a 1 MiB document limit. Larger photo archives may need Firebase Storage; no billing plan is changed automatically.
 
-## Important setup
-1. In Firebase Console, ensure Email/Password Authentication is enabled.
-2. Under Authentication → Settings → Authorized domains, add `shiftpaystudio.github.io`.
-3. Publish the contents of `firestore.rules` in Firestore Rules.
-4. Create invited Staff accounts in Firebase Authentication. As Owner, open Reports → Team access management and paste the user UID to activate Staff access. Legacy `viewer` role documents are also treated as Staff. Public Viewer is a no-login read-only snapshot link.
-5. In GitHub, open Settings → Pages and select **GitHub Actions** as the build/deployment source if it is not already selected.
-6. Wait for the Deploy WORKSTATION web app workflow to complete. The Pages URL will be `https://shiftpaystudio.github.io/WORKSTATION/` when Pages is enabled for this repository.
-
-## Photo storage note
-Photos are resized and watermarked in the browser before being stored in Firestore photo-log documents. Firestore has a 1 MiB document limit. Public share snapshots include up to five recent images and are rejected if the payload is too large. A dedicated Firebase Storage bucket with Storage Security Rules is recommended for larger production photo libraries.
-
-## Build status
-The Android wrapper source and automated debug-APK workflow are included. A compiled APK is available only after the GitHub Actions build succeeds; check the Actions run and download the `WORKSTATION-debug-apk` artifact. The debug APK is for testing, not a signed Play Store release.
+## Deployment
+Website: https://shiftpaystudio.github.io/WORKSTATION/  
+Android package: com.workstation.oilandgas  
+The Android wrapper loads this website. Treat any automatic debug build as an internal build only; final APK should wait until website review approval.
