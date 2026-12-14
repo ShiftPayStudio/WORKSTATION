@@ -162,7 +162,7 @@ const isSharedRoute=routeParams.has('share');
 const sharedCompanyId=routeParams.get('company')||null;
 const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];let profilePhotoData='',currentCompanyId=null,currentCompanyName='',currentCompanyPlan='basic',currentCompanySubscriptionStatus='inactive',currentCompanySubscriptionEnd=null,registrationInProgress=false;
 function companyCollection(name){return currentCompanyId?collection(db,'companies',currentCompanyId,name):collection(db,name)}
-async function getCompanyDocs(name){const primary=await getCompanyDocs(name);if(!currentCompanyId||currentUser?.uid!==OWNER_UID)return primary;const root=await getDocs(collection(db,name));const merged=new Map(root.docs.map(d=>[d.id,d]));primary.docs.forEach(d=>merged.set(d.id,d));return {docs:[...merged.values()]}}
+async function getCompanyDocs(name){const primary=await getDocs(companyCollection(name));if(!currentCompanyId||currentUser?.uid!==OWNER_UID)return primary;const root=await getDocs(collection(db,name));const merged=new Map(root.docs.map(d=>[d.id,d]));primary.docs.forEach(d=>merged.set(d.id,d));return {docs:[...merged.values()]}}
 function companyDoc(name,id){return currentCompanyId?doc(db,'companies',currentCompanyId,name,id):doc(db,name,id)}
 function shareDoc(id,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',id):doc(db,'shared_views',id)}
 function shareRecordDoc(shareId,recordId,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',shareId,'records',recordId):doc(db,'shared_views',shareId,'records',recordId)}
