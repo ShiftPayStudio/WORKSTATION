@@ -83,7 +83,7 @@
 </section>
 <section class="page" id="oilListPage">
 <div class="section-head"><div><h2>Oil List</h2><p>OIL INVENTORY · STALL & CHEMICAL STORAGE</p></div><div class="row"><button class="btn" onclick="showPage('homePage')">← Home</button><button class="btn primary" onclick="openOilForm()">＋ Add Oil</button></div></div>
-<form id="oilForm" class="panel" hidden onsubmit="saveOil(event)">
+<form id="oilForm" class="panel" hidden>
 <h3 id="oilFormTitle">ADD OIL</h3><div class="grid">
 <div class="field"><label>EQUIPMENT</label><input id="oilEquipment" required placeholder="Enter equipment"></div>
 <div class="field"><label>OIL NAME</label><input id="oilName" required placeholder="Enter oil name"></div>
@@ -188,10 +188,11 @@ async function saveOil(event){
  try{
   if(oilEditingId)await updateDoc(doc(db,'oil_register',oilEditingId),data);
   else await addDoc(collection(db,'oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
-  closeOilForm();await loadOilList();alert('Oil berjaya disimpan.');
+  closeOilForm();$('oilSearch').value='';await loadOilList();alert('Oil berjaya disimpan.');
  }catch(err){alert('Gagal simpan Oil: '+err.message)}finally{btn.disabled=false}
 }
 window.saveOil=saveOil;
+$('oilForm').addEventListener('submit',saveOil);
 async function loadOilList(){
  if(!activeMember())return;
  try{const snap=await getDocs(collection(db,'oil_register'));oilRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.equipment||'').localeCompare(String(b.equipment||''))||String(a.name||'').localeCompare(String(b.name||'')));renderOilList()}
