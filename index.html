@@ -10,7 +10,7 @@
 <header class="top"><div class="brand"><div class="mark">W</div><div><h1>WORKSTATION</h1><small>TOOLS & EQUIPMENT MANAGEMENT</small></div></div><div class="actions"><span class="pill" id="rolePill">SIGN IN REQUIRED</span><button class="btn" id="logoutBtn" hidden>Log out</button></div></header>
 <main>
 <section class="page active" id="loginPage"><div class="login-card"><div class="mark" style="margin:auto">W</div><h2>USER LOGIN</h2><p class="muted" style="text-align:center">Secure access to WORKSTATION</p><form id="loginForm"><div class="field"><label>EMAIL ADDRESS</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn primary" id="loginBtn">LOGIN</button></form><p class="hint">Accounts are created by the system administrator in Firebase Authentication.</p><div id="loginError" class="notice" hidden></div></div></section>
-<section class="page" id="homePage"><div class="hero"><span class="eyebrow">OIL & GAS OPERATIONS</span><h2>TOOLS & EQUIPMENT</h2><p>Movement records and equipment reference storage.</p></div><div class="menu-grid"><button class="menu-card" onclick="showPage('movementPage')"><strong>⇄ Equipment Movement</strong><span>Create a borrower, photo, tools and delivery record.</span></button><button class="menu-card" onclick="showPage('storagePage')"><strong>▤ Record Storage</strong><span>View all records together in one master register.</span></button><button class="menu-card" onclick="showPage('toolsMeasurementPage')"><strong>⚙ Tools & Measurement</strong><span>Separate lists for tools and measuring instruments.</span></button><button class="menu-card" onclick="showPage('specialToolsPage')"><strong>✦ Special Tools</strong><span>Dedicated register for special tools and equipment.</span></button><button class="menu-card" onclick="showPage('consumablePage')"><strong>▣ Consumable Stock</strong><span>Manage consumable item quantities and notes.</span></button></div></section>
+<section class="page" id="homePage"><div class="hero"><span class="eyebrow">OIL & GAS OPERATIONS</span><h2>TOOLS & EQUIPMENT</h2><p>Movement records and equipment reference storage.</p></div><div class="menu-grid"><button class="menu-card" onclick="showPage('movementPage')"><strong>⇄ Equipment Movement</strong><span>Create a borrower, photo, tools and delivery record.</span></button><button class="menu-card" onclick="showPage('storagePage')"><strong>▤ Record Storage</strong><span>View all records together in one master register.</span></button><button class="menu-card" onclick="showPage('toolsMeasurementPage')"><strong>⚙ Tools & Measurement</strong><span>Separate lists for tools and measuring instruments.</span></button><button class="menu-card" onclick="showPage('specialToolsPage')"><strong>✦ Special Tools</strong><span>Dedicated register for special tools and equipment.</span></button><button class="menu-card" onclick="showPage('consumablePage')"><strong>▣ Consumable Stock</strong><span>Manage consumable item quantities and notes.</span></button><button class="menu-card" onclick="showPage('oilListPage')"><strong>◈ Oil List</strong><span>Track oil stock at Stall and Chemical Storage.</span></button></div></section>
 <section class="page" id="movementPage"><div class="section-head"><div><h2>Equipment Movement</h2><p>Enter movement details and save one record.</p></div><button class="btn" onclick="showPage('homePage')">← Home</button></div>
 <form id="movementForm"><div class="panel"><h3>ROW 1 — BORROWER INFORMATION</h3><div class="grid"><div class="field"><label>DATE / TIME</label><input id="borrowDate" type="datetime-local" required></div><div class="field"><label>BORROWER NAME</label><input id="borrower" required></div></div></div>
 <div class="panel"><h3>ROW 2 — EQUIPMENT PHOTOS</h3><div class="field"><label>CHOOSE MULTIPLE IMAGES</label><input id="photos" type="file" accept="image/*" multiple><span class="hint">Images are compressed before cloud upload. Up to 700 KB total per record.</span><div class="preview" id="photoPreview"></div></div></div>
@@ -69,6 +69,19 @@
 <input class="search" id="consumableSearch" placeholder="Search consumable name / note...">
 <div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAME</th><th>QUANTITY</th><th>UNIT</th><th>NOTE</th><th>EDIT / REMOVE</th></tr></thead><tbody id="consumableBody"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
 </section>
+<section class="page" id="oilListPage">
+<div class="section-head"><div><h2>Oil List</h2><p>OIL INVENTORY · STALL & CHEMICAL STORAGE</p></div><div class="row"><button class="btn" onclick="showPage('homePage')">← Home</button><button class="btn primary" onclick="openOilForm()">＋ Add Oil</button></div></div>
+<form id="oilForm" class="panel" hidden onsubmit="saveOil(event)">
+<h3 id="oilFormTitle">ADD OIL</h3><div class="grid">
+<div class="field"><label>EQUIPMENT</label><input id="oilEquipment" required placeholder="Enter equipment"></div>
+<div class="field"><label>OIL NAME</label><input id="oilName" required placeholder="Enter oil name"></div>
+<div class="field"><label>STALL (PCS)</label><input id="oilStall" type="number" min="0" step="1" required value="0"></div>
+<div class="field"><label>CHEMICAL STORAGE (PCS)</label><input id="oilChemical" type="number" min="0" step="1" required value="0"></div>
+</div><div class="row" style="margin-top:14px"><button class="btn primary" id="oilSaveBtn" type="submit">Save Oil</button><button class="btn" type="button" onclick="closeOilForm()">Cancel</button></div></form>
+<div class="stats"><div class="stat"><span class="muted">TOTAL OIL TYPES</span><b id="oilCount">0</b></div><div class="stat"><span class="muted">STALL STOCK</span><b id="oilStallTotal">0</b></div><div class="stat"><span class="muted">CHEMICAL STORAGE</span><b id="oilChemicalTotal">0</b></div><div class="stat"><span class="muted">TOTAL STOCK</span><b id="oilGrandTotal">0</b></div></div>
+<input class="search" id="oilSearch" placeholder="Search equipment / oil name...">
+<div class="table-wrap"><table><thead><tr><th>NO.</th><th>EQUIPMENT</th><th>OIL NAME</th><th>STALL (PCS)</th><th>CHEMICAL STORAGE (PCS)</th><th>TOTAL (PCS)</th><th>EDIT / REMOVE</th></tr></thead><tbody id="oilBody"><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
+</section>
 <section class="page" id="sharedPage"><div class="section-head"><div><h2>Shared Tools & Measurement</h2><p>READ-ONLY MASTER LIST · TOOLS + MEASUREMENT</p></div></div><div class="panel"><h3>TOOLS</h3><div class="table-wrap"><table><thead id="sharedToolsHead"><tr><th>NO.</th><th>TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th></tr></thead><tbody id="sharedToolsBody"></tbody></table></div></div><div class="panel"><h3>MEASUREMENT</h3><div class="table-wrap"><table><thead id="sharedMeasurementHead"><tr><th>NO.</th><th>INSTRUMENT</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL / BRAND</th><th>RANGE</th><th>CALIBRATION DATE</th><th>DUE DATE</th><th>STATUS</th></tr></thead><tbody id="sharedMeasurementBody"></tbody></table></div></div><div class="panel"><h3>SPECIAL TOOLS</h3><div class="table-wrap"><table><thead><tr><th>NO.</th><th>SPECIAL TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th></tr></thead><tbody id="sharedSpecialBody"></tbody></table></div></div></section>
 </main><div class="footer">WORKSTATION · GOLD & BLACK EDITION</div></div>
 <div class="modal" id="imageModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal-box"><h3 style="color:var(--gold2)">Equipment Photos</h3><div id="modalPhotos"></div><button class="btn" onclick="document.getElementById('imageModal').classList.remove('show')">Close</button></div></div>
@@ -81,7 +94,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const OWNER_UID="teACHgF4LPWK3L3pV11dkDDtbkf1";
 const isSharedRoute=new URLSearchParams(location.search).has('share');
 const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList()}
 window.showPage=showPage;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleDateString('en-GB')}
@@ -137,6 +150,56 @@ function renderConsumables(){
 }
 async function removeConsumable(id){if(role!=='owner'||!confirm('Remove this consumable record permanently?'))return;try{await deleteDoc(doc(db,'consumables',id));await loadConsumables()}catch(err){alert('Remove gagal: '+err.message)}}
 $('consumableSearch').oninput=renderConsumables;
+
+let oilRows=[],oilEditingId=null;
+function openOilForm(id=null){
+ if(!activeMember())return alert('Sila login semula.');
+ const row=id?oilRows.find(x=>x.id===id):null;
+ oilEditingId=id;$('oilForm').hidden=false;
+ $('oilFormTitle').textContent=id?'EDIT OIL':'ADD OIL';
+ $('oilEquipment').value=row?.equipment||'';
+ $('oilName').value=row?.name||'';
+ $('oilStall').value=row?.stall??0;
+ $('oilChemical').value=row?.chemicalStorage??0;
+ $('oilSaveBtn').textContent=id?'Update':'Save Oil';
+ $('oilForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeOilForm(){$('oilForm').hidden=true;$('oilForm').reset();oilEditingId=null}
+window.openOilForm=openOilForm;window.closeOilForm=closeOilForm;
+async function saveOil(event){
+ event.preventDefault();if(!activeMember())return alert('Sila login semula.');
+ const stall=Number($('oilStall').value),chemicalStorage=Number($('oilChemical').value);
+ if(!Number.isInteger(stall)||stall<0||!Number.isInteger(chemicalStorage)||chemicalStorage<0)return alert('Masukkan kuantiti PCS yang sah.');
+ const data={equipment:$('oilEquipment').value.trim(),name:$('oilName').value.trim(),stall,chemicalStorage,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ if(!data.equipment||!data.name)return alert('Masukkan Equipment dan Oil Name.');
+ const btn=$('oilSaveBtn');btn.disabled=true;
+ try{
+  if(oilEditingId)await updateDoc(doc(db,'oil_register',oilEditingId),data);
+  else await addDoc(collection(db,'oil_register'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+  closeOilForm();await loadOilList();alert('Oil berjaya disimpan.');
+ }catch(err){alert('Gagal simpan Oil: '+err.message)}finally{btn.disabled=false}
+}
+async function loadOilList(){
+ if(!activeMember())return;
+ try{const snap=await getDocs(collection(db,'oil_register'));oilRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.equipment||'').localeCompare(String(b.equipment||''))||String(a.name||'').localeCompare(String(b.name||'')));renderOilList()}
+ catch(err){$('oilBody').innerHTML='<tr><td colspan="7">Gagal memuatkan: '+esc(err.message)+'</td></tr>'}
+}
+function renderOilList(){
+ const q=$('oilSearch').value.toLowerCase(),rows=oilRows.filter(r=>(String(r.equipment||'')+' '+String(r.name||'')).toLowerCase().includes(q));
+ const stallTotal=oilRows.reduce((n,r)=>n+(Number(r.stall)||0),0),chemicalTotal=oilRows.reduce((n,r)=>n+(Number(r.chemicalStorage)||0),0);
+ $('oilCount').textContent=oilRows.length;$('oilStallTotal').textContent=stallTotal.toLocaleString();$('oilChemicalTotal').textContent=chemicalTotal.toLocaleString();$('oilGrandTotal').textContent=(stallTotal+chemicalTotal).toLocaleString();
+ const body=$('oilBody');body.innerHTML='';
+ if(!rows.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:25px">No oil records yet.</td></tr>';return}
+ rows.forEach((r,i)=>{
+  const stall=Number(r.stall)||0,chemical=Number(r.chemicalStorage)||0,tr=document.createElement('tr');
+  tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.equipment||'—')+'</b></td><td>'+esc(r.name||'—')+'</td><td>'+stall.toLocaleString()+'</td><td>'+chemical.toLocaleString()+'</td><td><b>'+(stall+chemical).toLocaleString()+'</b></td><td></td>';
+  const action=tr.lastElementChild,edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openOilForm(r.id);action.append(edit);
+  if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeOil(r.id);action.append(del)}
+  body.append(tr);
+ });
+}
+async function removeOil(id){if(role!=='owner'||!confirm('Remove this oil record permanently?'))return;try{await deleteDoc(doc(db,'oil_register',id));await loadOilList()}catch(err){alert('Remove gagal: '+err.message)}}
+$('oilSearch').oninput=renderOilList;
 
 async function loadRecords(){if(!activeMember())return;try{const snap=await getDocs(collection(db,'equipment_records'));records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||''))||String(b.createdAt?.seconds||0).localeCompare(String(a.createdAt?.seconds||0)));renderRecords()}catch(err){$('recordsBody').innerHTML='<tr><td colspan="6">Gagal memuatkan rekod: '+esc(err.message)+'</td></tr>'}}
 function renderRecords(){const q=$('searchRecords').value.toLowerCase();const list=records.filter(r=>(r.borrower+' '+r.sender+' '+(r.tools||[]).join(' ')).toLowerCase().includes(q));$('totalRecords').textContent=records.length;$('totalTools').textContent=records.reduce((n,r)=>n+(r.tools||[]).length,0);const body=$('recordsBody');body.innerHTML='';if(!list.length){body.innerHTML='<tr><td colspan="5" style="text-align:center;padding:30px">No records saved yet.</td></tr>';return}list.forEach((r,i)=>{const tr=document.createElement('tr');const photo=r.photos?.[0];tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';['NO.','DATE & BORROWER','PHOTO','LIST','EDIT / REMOVE'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));const pc=tr.children[2];if(photo){const im=document.createElement('img');im.className='thumb';im.src=photo;im.onclick=()=>openPhotos(r.photos);pc.append(im);const count=document.createElement('small');count.className='muted';count.textContent=(r.photos||[]).length+' photo(s)';pc.append(count)}else pc.textContent='No photo';const ac=tr.children[4],edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.style.marginRight='5px';edit.onclick=()=>editRecord(r);ac.append(edit);if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeRecord(r.id);ac.append(del)}body.append(tr)})}
