@@ -101,7 +101,7 @@
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,collectionGroup,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,where,limit,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 
@@ -112,7 +112,7 @@ const sharedCompanyId=routeParams.get('company')||null;
 const $=id=>document.getElementById(id);let currentUser=null,role=null,records=[],editingId=null,selectedFiles=[],oldPhotos=[];let profilePhotoData='',currentCompanyId=null,currentCompanyName='',registrationInProgress=false;
 function companyCollection(name){return currentCompanyId?collection(db,'companies',currentCompanyId,name):collection(db,name)}
 function companyDoc(name,id){return currentCompanyId?doc(db,'companies',currentCompanyId,name,id):doc(db,name,id)}
-function shareDoc(id,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',id):shareDoc(id,sharedCompanyId||currentCompanyId)}
+function shareDoc(id,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',id):doc(db,'shared_views',id)}
 function shareRecordDoc(shareId,recordId,companyId=currentCompanyId){return companyId?doc(db,'companies',companyId,'shared_views',shareId,'records',recordId):doc(db,'shared_views',shareId,'records',recordId)}
 function shareRecordCollection(shareId,companyId=currentCompanyId){return companyId?collection(db,'companies',companyId,'shared_views',shareId,'records'):collection(db,'shared_views',shareId,'records')}
 
@@ -154,6 +154,7 @@ $('companyRegisterForm').onsubmit=async e=>{
   credential=await createUserWithEmailAndPassword(auth,email,password);
   companyRef=await addDoc(collection(db,'companies'),{name:companyName,ownerUid:credential.user.uid,ownerEmail:email.toLowerCase(),ownerName,phone,plan:'trial',subscriptionStatus:'trial',createdAt:serverTimestamp(),createdBy:credential.user.uid});
   await setDoc(doc(db,'companies',companyRef.id,'members',credential.user.uid),{uid:credential.user.uid,email:email.toLowerCase(),name:ownerName,phone,role:'owner',active:true,createdAt:serverTimestamp()});
+  await setDoc(doc(db,'accounts',credential.user.uid),{uid:credential.user.uid,companyId:companyRef.id,role:'owner',active:true,createdAt:serverTimestamp()});
   await setDoc(doc(db,'member_profiles',credential.user.uid),{company:companyName,phone,email:email.toLowerCase(),fullName:ownerName,updatedAt:serverTimestamp()},{merge:true});
   currentUser=credential.user;currentCompanyId=companyRef.id;currentCompanyName=companyName;role='owner';$('companyRegisterModal').classList.remove('show');$('rolePill').textContent='OWNER · '+companyName;$('logoutBtn').hidden=false;$('profileOpen').hidden=false;loadProfile();showPage('homePage');alert('Company workspace created. Welcome to WORKSTATION.');
  }catch(err){
@@ -172,12 +173,15 @@ onAuthStateChanged(auth,async user=>{
  try{
   if(user.uid===OWNER_UID)role='owner';
   else{
-   const memberSnap=await getDocs(query(collectionGroup(db,'members'),where('uid','==',user.uid),where('active','==',true),limit(1)));
-   if(!memberSnap.empty){
-    const member=memberSnap.docs[0],parts=member.ref.path.split('/');
-    currentCompanyId=parts[1];const m=member.data();role=m.role;currentCompanyName=m.companyName||'';
-    const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists())currentCompanyName=companySnap.data().name||currentCompanyName;
-   }else{
+   const accountSnap=await getDoc(doc(db,'accounts',user.uid));
+   if(accountSnap.exists()&&accountSnap.data().active===true){
+    const account=accountSnap.data();currentCompanyId=account.companyId||null;
+    if(currentCompanyId){
+     const memberSnap=await getDoc(doc(db,'companies',currentCompanyId,'members',user.uid));
+     if(memberSnap.exists()&&memberSnap.data().active===true){role=memberSnap.data().role;const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists())currentCompanyName=companySnap.data().name||''}
+    }
+   }
+   if(!role){
     const u=await getDoc(doc(db,'users',user.uid));
     if(u.exists()&&u.data().active===true&&['staff','viewer'].includes(u.data().role))role=u.data().role;
    }
@@ -285,7 +289,7 @@ $('searchRecords').oninput=renderRecords;
 function openPhotos(photos){$('modalPhotos').innerHTML='';(photos||[]).forEach(src=>{const im=document.createElement('img');im.src=src;$('modalPhotos').append(im)});$('imageModal').classList.add('show')}
 function editRecord(r){editingId=r.id;oldPhotos=[...(r.photos||[])];selectedFiles=[];$('borrowDate').value=r.borrowDate||'';$('borrower').value=r.borrower||'';$('deliveryDate').value=r.deliveryDate||'';$('sender').value=r.sender||'';$('toolsList').innerHTML='';(r.tools||[]).forEach(addTool);if(!r.tools?.length)addTool();$('photos').value='';renderPreviews();$('saveBtn').textContent='Update Record';showPage('movementPage')}
 async function removeRecord(id){if(role!=='owner'||!confirm('Delete this record permanently?'))return;try{await deleteDoc(companyDoc('equipment_records',id));await loadRecords()}catch(err){alert('Delete gagal: '+err.message)}}
-$('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(companyCollection('shared_views'));const batch=writeBatch(db);batch.set(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(const r of records){batch.set(shareRecordDoc(shareRef.id,r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||''})}await batch.commit();const link=location.origin+location.pathname+'?share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
+$('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(companyCollection('shared_views'));const batch=writeBatch(db);batch.set(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(const r of records){batch.set(shareRecordDoc(shareRef.id,r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||''})}await batch.commit();const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
 
 let assetRows=[],assetEditing={tools:null,measurement:null,special:null},assetOldPhotos={tools:[],measurement:[],special:[]};
 function openAssetForm(type,id=null){
@@ -410,7 +414,7 @@ async function shareAllAssets(){
    }));
    await batch.commit();
   }
-  const link=location.origin+location.pathname+'?share='+shareRef.id;
+  const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;
   try{await navigator.clipboard.writeText(link);alert('Satu pautan gabungan TOOLS + MEASUREMENT berjaya dibuat dan disalin.\n\n'+link)}
   catch{prompt('Salin pautan gabungan ini:',link)}
  }catch(err){alert('Share gagal: '+err.message)}
@@ -429,7 +433,7 @@ async function shareSpecialTools(){
   batch.set(ref,{public:true,kind:'asset-list',assetType:'special',title:'SPECIAL TOOLS MASTER LIST',createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:list.length});
   for(const r of list)batch.set(doc(db,'shared_views',ref.id,'records',r.id),{type:'special',name:r.name||'',serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',photos:r.photos||[]});
   await batch.commit();
-  const link=location.origin+location.pathname+'?share='+ref.id;
+  const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+ref.id;
   try{await navigator.clipboard.writeText(link);alert('Pautan Special Tools berjaya dibuat dan disalin.\n\n'+link)}catch{prompt('Salin pautan ini:',link)}
  }catch(err){alert('Share gagal: '+err.message)}finally{btn.disabled=false}
 }
