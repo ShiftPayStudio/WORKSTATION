@@ -1,5 +1,7 @@
 # WORKSTATION — Oil & Gas Executive Edition
 
+Release update: 14 December 2026 — Home timestamp camera routing, three access roles, read-only image snapshots and append-only audit history.
+
 Gold + Black, mobile-first inventory and oil-stock workspace for field, workshop and store operations.
 
 ## Current source
