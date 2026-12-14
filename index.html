@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0d0c"><meta name="description" content="WORKSTATION Oil & Gas Executive Edition inventory and stock control">
+<meta name="theme-color" content="#0a0d0c"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="description" content="WORKSTATION Oil & Gas Executive Edition inventory and stock control">
 <title>WORKSTATION | Oil & Gas Executive Edition</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -149,6 +149,7 @@ $("exportItems").onclick=()=>csv("workstation-inventory.csv",items);$("exportOil
 $("backupBtn").onclick=()=>{const blob=new Blob([JSON.stringify({exportedAt:stamp(),inventory:items,oil_register:oils,movements:moves,photo_logs:photos.map(({imageData,...x})=>({...x,imageData:"[omitted from backup to keep file size manageable]"}))},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="workstation-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $("restoreFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());for(const [col,key] of [["inventory","inventory"],["oil_register","oil_register"],["movements","movements"]])for(const r of data[key]||[]){const id=r.id;delete r.id;if(id)await save(col,id,r);else await save(col,null,r)}await loadAll();toast("Backup data restored")}catch(err){toast("Restore failed: "+err.message)}e.target.value=""};
 window.addEventListener("online",()=>setSync("Online"));window.addEventListener("offline",()=>setSync("Offline"));
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 <style>@media print{body{background:white;color:#111}.sidebar,.mobilebar,.topright,.btn{display:none!important}main{padding:0}.panel,.stat{background:white;border:1px solid #ccc;color:#111}.page{display:none!important}#overview{display:block!important}.hero{background:#eee!important;color:#111}.hero p,.muted{color:#333!important}}</style>
 </body></html>
