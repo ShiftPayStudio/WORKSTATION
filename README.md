@@ -1,26 +1,35 @@
 # WORKSTATION — Oil & Gas Executive Edition
 
-A separate Gold + Black inventory and oil-register application for field and workshop operations.
+Gold + Black, mobile-first inventory and oil-stock workspace for field, workshop and store operations.
 
-## Project
-- Firebase project: workstation-43811
-- Android package: com.workstation.oilandgas
-- Firestore region: asia-southeast1
-- Web app ID: 1:355401270198:web:d6f0f8757565f24d427717
+## Current source
+- `index.html` — sign-in, operations overview, inventory register, oil register, issue/return control, timestamped photo records, CSV exports, print/PDF and JSON backup.
+- `firestore.rules` — server-side Owner / Viewer permissions.
+- `manifest.webmanifest`, `icon.svg`, `sw.js` — installable PWA shell.
+- `.github/workflows/deploy.yml` — GitHub Pages deployment workflow.
 
-## Planned modules
-- Inventory register with item photos and timestamped photo logs
-- Oil register for stock on hand
-- Issue / borrow and return movements
-- Reports and data backup
-- Owner and Viewer access roles
+## Firebase connection
+- Project ID: `workstation-43811`
+- Firestore region: `asia-southeast1`
+- Android package reserved: `com.workstation.oilandgas`
 
-## Access model
-- Owner: view, create, edit, issue/return, and delete.
-- Viewer: view, create, edit, and issue/return; cannot delete.
+The web client uses the registered Firebase Web App configuration. Firebase web API keys identify the project and are not passwords. Never commit passwords, OTPs, private keys or service-account JSON.
 
-## Security
-Do not commit passwords, OTPs, private keys, or service-account JSON files. Firestore rules must enforce roles on the server, not only hide buttons in the interface.
+## Roles
+- Owner UID is fixed in the client and Firestore rules.
+- Viewer accounts must first exist in Firebase Authentication. The Owner then creates `users/{uid}` with `{ "role": "viewer", "active": true }`.
+- Owner: read, create, edit and delete.
+- Active Viewer: read, create and edit; delete is denied by Firestore rules.
+
+## Important setup
+1. In Firebase Console, ensure Email/Password Authentication is enabled.
+2. Publish the contents of `firestore.rules` in Firestore Rules.
+3. For each invited Viewer, create their Authentication account and add their user document as described above.
+4. In GitHub, open Settings → Pages and select **GitHub Actions** as the build/deployment source if it is not already selected.
+5. Wait for the Deploy WORKSTATION web app workflow to complete. The Pages URL will be `https://shiftpaystudio.github.io/WORKSTATION/` when Pages is enabled for this repository.
+
+## Photo storage note
+The first implementation stores resized photo data in Firestore photo-log documents. Firestore has a 1 MiB document limit; very large images may be rejected. A dedicated Firebase Storage bucket with Storage Security Rules is the recommended next step for production-scale photo libraries.
 
 ## Build status
-Source project initialization only. An installable APK is not available until the Android build workflow completes successfully.
+This repository currently contains the web/PWA source. It is not a compiled Android APK. An APK must be built and tested separately before it can be called installable.
