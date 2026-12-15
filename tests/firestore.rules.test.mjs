@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   assertFails
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, Timestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, Timestamp } from "firebase/firestore";
 
 const PROJECT_ID = "demo-workstation";
 let env;
@@ -66,6 +66,9 @@ test("new company creator can create the initial Owner membership", async () => 
     role: "owner",
     active: true
   }));
+  const ownCompanies = await assertSucceeds(getDocs(query(collection(creator, "companies"), where("ownerUid", "==", "new-owner"))));
+  assert.equal(ownCompanies.size, 1);
+  await assertFails(getDocs(collection(creator, "companies")));
 });
 
 test("company owners cannot self-upgrade billing entitlements", async () => {
