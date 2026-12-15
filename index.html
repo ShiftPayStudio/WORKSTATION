@@ -188,6 +188,13 @@ $('profileSave').onclick=async()=>{if(!activeMember())return;const btn=$('profil
 
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='homePage')refreshBasicQuota();if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList();if(id==='operationsHubPage')window.loadOperationsHub?.()}
 window.showPage=showPage;
+window.workstationHandleBack=()=>{
+ const modal=document.querySelector('.modal.show, .profile-modal.show');
+ if(modal){modal.classList.remove('show');return true}
+ const active=document.querySelector('.page.active');
+ if(active&& !['homePage','loginPage','sharedPage'].includes(active.id)){showPage('homePage');return true}
+ return false
+};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleDateString('en-GB')}
 function activeMember(){return !!currentUser&&!!role&&role!=='public'}
