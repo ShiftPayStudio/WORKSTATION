@@ -31,7 +31,7 @@ service cloud.firestore {
 
       match /invitations/{inviteId} {
         allow get: if isCompanyOwner(companyId) ||
-          (signedIn() && emailId == request.auth.token.email);
+          (signedIn() && resource.data.email == request.auth.token.email);
         allow list: if isCompanyOwner(companyId);
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.status == "pending" &&
@@ -189,7 +189,8 @@ service cloud.firestore {
 
       match /records/{recordId} {
         allow get, list: if get(/databases/$(database)/documents/shared_views/$(id)).data.public == true;
-        allow create, update, delete: if activeMember();
+        allow create, update: if activeMember();
+        allow delete: if isOwner();
       }
     }
     match /tool_measurement/{id} {
