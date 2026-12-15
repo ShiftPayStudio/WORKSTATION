@@ -375,7 +375,7 @@ function renderRecords(){
   const isReturned=r.returnStatus==='returned';
   const returnedDetails=isReturned&&r.returnDateTime?' · '+esc(fmt(r.returnDateTime)):'';
   const receivedBy=isReturned&&r.returnedByName?'<small class="muted">Received back by '+esc(r.returnedByName)+'</small>':'';
-  tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div>'+senderRow+'<div class="movement-detail"><span>RETURN STATUS</span><b>'+(isReturned?'RETURNED'+returnedDetails:'NOT RETURNED')+'</b>'+receivedBy+'</div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';
+  tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>RETURN STATUS</span><b>'+(isReturned?'RETURNED'+returnedDetails:'NOT RETURNED')+'</b>'+receivedBy+'</div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';
   ['NO.','DATE & BORROWER','PHOTO','LIST','EDIT / REMOVE'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));
   const pc=tr.children[2];
   if(photo){
@@ -656,7 +656,7 @@ async function loadShared(){
   }
   const body=$('sharedBody');body.innerHTML='';
   const rows=snap.docs.map(d=>d.data()).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||'')));
-  rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td>';const pc=tr.children[2];if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);pc.append(im)}body.append(tr)});
+  rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td>';const pc=tr.children[2];if(r.photos?.length){const im=document.createElement('img');im.className='thumb';im.src=r.photos[0];im.onclick=()=>openPhotos(r.photos);pc.append(im)}body.append(tr)});
  }catch(err){
   const message='<tr><td colspan="10">'+esc(err.message)+'</td></tr>';
   if($('sharedToolsBody'))$('sharedToolsBody').innerHTML=message;
