@@ -1,6 +1,6 @@
 import {getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,addDoc,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,addDoc,deleteDoc,serverTimestamp,Timestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=getApp(),auth=getAuth(app),db=getFirestore(app);
@@ -34,7 +34,7 @@ async function loadTeam() {
   if(!snap.size){list.textContent='No team members yet.';return}
   snap.docs.sort((a,b)=>String(a.data().name||a.data().email||'').localeCompare(String(b.data().name||b.data().email||''))).forEach(member=>{
    const data=member.data(),uid=member.id;
-   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;align-items:center;padding:11px 0;border-bottom:1px solid #303b32';
+   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:7px;align-items:center;padding:11px 0;border-bottom:1px solid #303b32';
    const info=document.createElement('div');
    const name=document.createElement('b');name.textContent=data.name||data.email||uid;name.style.cssText='display:block;font-size:12px;color:#f0d68c';
    const email=document.createElement('small');email.textContent=(data.email||'')+' · '+(data.active===false?'Inactive':'Active');email.style.cssText='display:block;color:#9da79f;font-size:10px;margin-top:4px';
@@ -46,9 +46,12 @@ async function loadTeam() {
     roleSelect.value=data.role==='viewer'?'viewer':'staff';
     roleSelect.onchange=async()=>{try{await updateDoc(memberPath(uid),{role:roleSelect.value,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await logActivity('team_role_updated','Updated '+(data.email||uid)+' role to '+roleSelect.value,{targetUid:uid});email.textContent=(data.email||'')+' · '+(data.active===false?'Inactive':'Active')}catch(e){alert('Could not update role: '+e.message);roleSelect.value=data.role==='viewer'?'viewer':'staff'}};
     row.append(roleSelect);
-    const active=document.createElement('input');active.type='checkbox';active.checked=data.active!==false;active.title='Member active';active.style.cssText='width:18px;height:18px;accent-color:#d8b45b';
-    active.onchange=async()=>{try{await updateDoc(memberPath(uid),{active:active.checked,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await logActivity(active.checked?'team_member_activated':'team_member_deactivated','Changed member access: '+(data.email||uid),{targetUid:uid});email.textContent=(data.email||'')+' · '+(active.checked?'Active':'Inactive')}catch(e){alert('Could not update member: '+e.message);active.checked=!active.checked}};
-    row.append(active);
+    const blockBtn=document.createElement('button');blockBtn.type='button';blockBtn.className='btn';blockBtn.textContent=data.active===false?'Unblock':'Block';blockBtn.title=data.active===false?'Restore this member access':'Block this member from the company workspace';blockBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
+    blockBtn.onclick=async()=>{const blocking=data.active!==false;if(!confirm((blocking?'Block ':'Unblock ')+(data.email||uid)+'? '+(blocking?'They will lose access to this company workspace.':'They will regain access to this company workspace.')))return;blockBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:!blocking,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await logActivity(blocking?'team_member_blocked':'team_member_unblocked',(blocking?'Blocked ':'Unblocked ')+(data.email||uid),{targetUid:uid});await loadTeam()}catch(e){alert('Could not change member access: '+e.message);blockBtn.disabled=false}};
+    row.append(blockBtn);
+    const removeBtn=document.createElement('button');removeBtn.type='button';removeBtn.className='btn danger';removeBtn.textContent='Remove';removeBtn.title='Remove this member from the company';removeBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
+    removeBtn.onclick=async()=>{if(!confirm('Remove '+(data.email||uid)+' from this company? Their company access will be revoked. Their Firebase sign-in account is not deleted.'))return;removeBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:false,removedAt:serverTimestamp(),removedBy:ctx.user.uid}).catch(()=>{});if(data.invitationId){await updateDoc(invitationPath(data.invitationId),{status:'revoked',revokedAt:serverTimestamp(),revokedBy:ctx.user.uid}).catch(()=>{})}await deleteDoc(memberPath(uid));await logActivity('team_member_removed','Removed '+(data.email||uid)+' from company team',{targetUid:uid});await loadTeam()}catch(e){alert('Could not remove member: '+e.message);removeBtn.disabled=false}};
+    row.append(removeBtn);
    }
    list.append(row);
   });
