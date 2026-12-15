@@ -39,10 +39,20 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 try {
-                    Intent intent = params.createIntent();
-                    startActivityForResult(intent, FILE_CHOOSER);
+                    Intent picker;
+                    try {
+                        picker = params.createIntent();
+                    } catch (Exception createError) {
+                        picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                        picker.addCategory(Intent.CATEGORY_OPENABLE);
+                        picker.setType("*/*");
+                        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    }
+                    Intent chooser = Intent.createChooser(picker, "Choose image or file");
+                    startActivityForResult(chooser, FILE_CHOOSER);
                     return true;
                 } catch (Exception e) {
+                    if (fileCallback != null) fileCallback.onReceiveValue(null);
                     fileCallback = null;
                     return false;
                 }
