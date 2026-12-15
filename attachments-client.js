@@ -48,6 +48,18 @@ export async function uploadAttachments(module,recordId,inputId){
  }
  return uploaded;
 }
+export async function getAttachmentBlobUrl(item){
+ const user=getAuth(getApp()).currentUser;
+ if(!user)throw new Error('Sign in again to view this photo.');
+ const token=await user.getIdToken();
+ const response=await fetch(item.url,{headers:{authorization:'Bearer '+token}});
+ if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Photo access failed.');}
+ const data=await response.json();
+ if(!data.signedUrl)throw new Error('Secure photo link was not returned.');
+ const fileResponse=await fetch(data.signedUrl);
+ if(!fileResponse.ok)throw new Error('Photo download failed.');
+ return URL.createObjectURL(await fileResponse.blob());
+}
 export function renderAttachmentLinks(items){
  if(!Array.isArray(items)||!items.length)return '';
  return '<div class="movement-detail"><span>ATTACHMENTS · '+items.length+'</span>'+items.map(a=>'<div class="row" style="gap:7px;margin-top:6px"><button class="btn" type="button" data-ws-attachment="'+escapeHtml(a.url||'')+'" data-ws-name="'+escapeHtml(a.fileName||a.originalName||'attachment')+'">'+escapeHtml(a.fileName||a.originalName||'Open attachment')+'</button><small class="hint">'+Math.ceil((a.size||0)/1024)+' KB</small></div>').join('')+'</div>';
