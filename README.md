@@ -28,3 +28,15 @@ To avoid requiring a paid Firebase Storage upgrade, this version compresses phot
 Website: https://shiftpaystudio.github.io/WORKSTATION/  
 Android package: com.workstation.oilandgas  
 The Android wrapper loads this website. Treat any automatic debug build as an internal build only; final APK should wait until website review approval.
+
+## Operations modules (December 2026)
+
+The Operations Hub now adds four dedicated workflows without duplicating existing registers:
+
+- **Inspection** stores inspection date, result, inspector, findings and next due date against an existing inventory item. Measurement calibration remains in Tools & Measurement; uploaded certificates and manuals remain in Documents.
+- **Maintenance** stores service/repair history, technician, cost and next service due date. It does not change the equipment's master condition or Equipment Movement history.
+- **Stock Take** snapshots existing inventory for physical verification and records Found / Missing / Damaged / Unchecked against that snapshot only. It never edits or deletes the source inventory records.
+- **Task Assignment** lets the company Owner assign work to a team member; the assignee can mark their task complete.
+- **Notifications** consolidates existing return, calibration, stock, lost/damaged and document alerts with inspection, maintenance and task due reminders. These are in-app alerts refreshed when opened; background push notifications are not enabled.
+
+New Firestore collections: `inspection_records`, `maintenance_records`, `stocktake_sessions`, and `task_assignments`. Publish the updated `firestore.rules` in Firebase Console before using the new modules. Existing records are not migrated, overwritten or deleted.
