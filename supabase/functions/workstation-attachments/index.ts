@@ -17,7 +17,7 @@ const ALLOWED_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
 const jwks = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-const corsOrigin = "https://shiftpaystudio.github.io";
+const corsOrigin = "https://shiftpaystudio.github.io";\nconst ROOT_OWNER_UID = "teACHgF4LPWK3L3pV11dkDDtbkf1";
 
 function headers(origin: string | null, extra: Record<string, string> = {}) {
   const allowedOrigin = origin === corsOrigin ? corsOrigin : (origin === null ? corsOrigin : "null");
@@ -54,7 +54,7 @@ async function getFirestoreDocument(token: string, path: string) {
     encodeURIComponent(PROJECT_ID) + "/databases/(default)/documents/" + path;
   const response = await fetch(url, { headers: { authorization: "Bearer " + token } });
   if (!response.ok) {
-    if (response.status === 404) throw new Error("Active account or company membership was not found.");
+    if (response.status === 404) return null;
     throw new Error("Unable to verify the signed-in user's company access.");
   }
   return await response.json();
@@ -70,7 +70,12 @@ async function authorize(request: Request) {
   if (!uid || (payload.user_id && payload.user_id !== uid)) throw new Error("Firebase session is invalid.");
   const account = await getFirestoreDocument(bearer, "accounts/" + encodeURIComponent(uid));
   const companyId = firestoreString(account, "companyId");
-  if (!companyId || !firestoreBool(account, "active")) throw new Error("An active company account is required.");
+  if (!account || !companyId || !firestoreBool(account, "active")) {
+    // The single developer owner can still work with legacy root-level records.
+    // Files are isolated to this UID and cannot be accessed by company members.
+    if (uid === ROOT_OWNER_UID) return { uid, companyId: "root-" + uid, role: "owner" };
+    throw new Error("An active company account is required.");
+  }
   const member = await getFirestoreDocument(
     bearer,
     "companies/" + encodeURIComponent(companyId) + "/members/" + encodeURIComponent(uid),
