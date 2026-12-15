@@ -34,10 +34,10 @@ This is a source-level review, not a production end-to-end test. No live Firesto
 These changes are on `audit/security-hardening-dec-2026` only. They have not been merged to `main`, published to Firebase, or deployed.
 
 ## Automated validation
-- GitHub Actions run **49482390120** completed successfully.
+- GitHub Actions run **49482860884** completed successfully after the Android Back-navigation change.
 - All four JavaScript syntax checks passed.
 - Firestore Emulator security tests: **14 passed, 0 failed**. Coverage includes first company Owner registration and owner-only company lookup, billing self-upgrade denial, Owner/User/Viewer inventory access, deletion boundaries, account role protection, invitation acceptance, blocked-email lookup, member UID integrity, immutable shared snapshots, activity actor integrity and task completion identity.
-- Android debug APK build run **49482390174** completed successfully for the latest app source and uploaded the `workstation-debug-apk` artifact. This is a debug APK, not a signed production release.
+- Android debug APK build run **49482860896** completed successfully after the Android Back-navigation change and uploaded the `workstation-debug-apk` artifact. This is a debug APK, not a signed production release.
 - These checks still do not replace real-device testing or production Firebase end-to-end validation.
 
 ## Important findings / blockers
