@@ -89,6 +89,16 @@ test("members cannot change their own account role or company", async () => {
   await assertFails(updateDoc(doc(staff, "accounts/staff-user"), { companyId: "another-company" }));
 });
 
+test("company owner cannot create a member document with a mismatched UID", async () => {
+  const owner = env.authenticatedContext("company-owner").firestore();
+  await assertFails(setDoc(doc(owner, "companies/acme/members/forged-user"), {
+    uid: "staff-user",
+    email: "staff-user@example.com",
+    role: "staff",
+    active: true
+  }));
+});
+
 test("company owner cannot promote a member to owner or rewrite member identity", async () => {
   const owner = env.authenticatedContext("company-owner").firestore();
   await assertFails(updateDoc(doc(owner, "companies/acme/members/staff-user"), { role: "owner" }));
