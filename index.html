@@ -152,7 +152,7 @@
 </div><details class="plan-benefits workspace-benefits"><summary><span><b>Explore paid features</b><small>10 features for inventory and operations</small></span><span class="plan-toggle">＋</span></summary><div class="benefit-grid"><div class="benefit-item"><i>01</i><span><b>Team management</b><small>Manage more employees under one company workspace.</small></span></div><div class="benefit-item"><i>02</i><span><b>Role-based access</b><small>Assign Owner, User and Viewer permissions.</small></span></div><div class="benefit-item"><i>03</i><span><b>Activity &amp; audit history</b><small>Track who changed important inventory records.</small></span></div><div class="benefit-item"><i>04</i><span><b>Lost &amp; Damaged Equipment</b><small>Record missing or damaged items, last known location and responsible employee.</small></span></div><div class="benefit-item"><i>05</i><span><b>Purchase Requests</b><small>Employees request items; Owners or Managers approve or reject.</small></span></div><div class="benefit-item"><i>06</i><span><b>Equipment QR Code</b><small>Scan a unique code to open the linked master inventory record.</small></span></div><div class="benefit-item"><i>07</i><span><b>Return Reminders</b><small>Track equipment that has passed its return date.</small></span></div><div class="benefit-item"><i>08</i><span><b>Management Overview</b><small>See inventory counts, outstanding returns, damaged items, team activity and stock status.</small></span></div><div class="benefit-item"><i>09</i><span><b>Document Management</b><small>Keep calibration certificates, inspection reports, manuals and equipment photos together.</small></span></div><div class="benefit-item"><i>10</i><span><b>Smart Alerts</b><small>Highlight low stock, overdue returns, expiring documents and calibration due dates while the app is open.</small></span></div></div></details><h3 class="workspace-title" style="font-size:18px;margin-top:18px">Choose Your Plan</h3><p class="workspace-subtitle">Select a plan that fits your company and team size.</p><div class="plan-tier-grid"><div class="plan-tier"><span class="eyebrow">SMALL TEAMS</span><b>STARTER</b><strong>RM50 <small>/ month</small></strong><span class="plan-limit">Up to 5 users</span><span>For small teams and basic inventory operations.</span></div><div class="plan-tier"><span class="eyebrow">GROWING COMPANIES</span><b>BUSINESS</b><strong>RM200 <small>/ month</small></strong><span class="plan-limit">Up to 25 users</span><span>For growing companies and larger teams.</span></div><div class="plan-tier promo-tier"><span class="eyebrow">LIMITED LAUNCH OFFER</span><b>ENTERPRISE ANNUAL</b><div class="plan-price-row"><strong>RM500 <small>/ year</small></strong><span class="plan-old-price">RM1,000</span></div><span class="plan-limit">Up to 80 users</span><span class="plan-promo-note">50% introductory discount · First 100 customers only.</span><span>Renewal after the first year: RM1,000/year.</span></div></div><p class="plan-disclaimer">Payment and paid-plan activation are not enabled. Feature modules are in preview and require the latest Firestore rules plus end-to-end testing before production use. Only the Owner can arrange a future plan upgrade.</p></section></div></div><div class="modal" id="imageModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal-box"><h3 style="color:var(--gold2)">Equipment Photos</h3><div id="modalPhotos"></div><button class="btn" onclick="document.getElementById('imageModal').classList.remove('show')">Close</button></div></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,where,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -216,9 +216,11 @@ $('companyRegisterForm').onsubmit=async e=>{
   await setDoc(doc(db,'member_profiles',credential.user.uid),{company:companyName,phone,email:email.toLowerCase(),fullName:ownerName,updatedAt:serverTimestamp()},{merge:true});
   currentUser=credential.user;currentCompanyId=companyRef.id;currentCompanyName=companyName;currentCompanyPlan='basic';currentCompanySubscriptionStatus='trial';currentCompanySubscriptionEnd=null;role='owner';$('companyRegisterModal').classList.remove('show');$('rolePill').textContent='OWNER · '+companyName;$('logoutBtn').hidden=false;$('profileOpen').hidden=false;loadProfile();showPage('homePage');alert('Company workspace created. Welcome to WORKSTATION.');
  }catch(err){
-  if(credential?.user&&!companyRef){try{await signOut(auth)}catch{}}
+  if(credential?.user){if(!companyRef){try{await deleteUser(credential.user)}catch{}}try{await signOut(auth)}catch{}}
   $('companyRegisterError').hidden=false;
-  $('companyRegisterError').textContent=err.code==='auth/email-already-in-use'?'This email already has an account. Please sign in or use another email.':(err.code==='permission-denied'?'Company registration is blocked by Firestore Rules. The administrator must publish the latest firestore.rules file first.':err.message);
+  $('companyRegisterError').textContent=companyRef
+   ? 'Your company record was created but setup did not finish. Sign in again with the same email and password to resume setup. Details: '+err.message
+   : err.code==='auth/email-already-in-use'?'This email already has an account. Please sign in or use another email.':(err.code==='permission-denied'?'Company registration is blocked by Firestore Rules. The administrator must publish the latest firestore.rules file first.':err.message);
  }finally{registrationInProgress=false;btn.disabled=false}
 };
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginError').hidden=true;$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}catch(err){$('loginError').hidden=false;$('loginError').textContent=err.code==='auth/invalid-credential'?'Email atau password tidak betul.':err.message}finally{$('loginBtn').disabled=false}};
@@ -242,8 +244,26 @@ onAuthStateChanged(auth,async user=>{
   }
   else{
    const accountSnap=await getDoc(doc(db,'accounts',user.uid));
-   if(accountSnap.exists()&&accountSnap.data().active===true){
-    const account=accountSnap.data();currentCompanyId=account.companyId||null;
+   let account=accountSnap.exists()?accountSnap.data():null;
+   // Recover company Owner registration if Auth/company creation succeeded but
+   // a later Firestore write failed before the account document was saved.
+   if(!account){
+    const owned=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
+    if(owned.size>1)throw new Error('More than one company is linked to this account. Contact support before continuing.');
+    if(owned.size===1){
+     const companySnap=owned.docs[0],companyData=companySnap.data(),memberRef=doc(db,'companies',companySnap.id,'members',user.uid),memberSnap=await getDoc(memberRef);
+     if(!memberSnap.exists()){
+      await setDoc(memberRef,{uid:user.uid,email:user.email||'',name:companyData.ownerName||user.displayName||'Company Owner',phone:companyData.phone||'',role:'owner',active:true,createdAt:serverTimestamp()});
+     }else if(memberSnap.data().uid!==user.uid||memberSnap.data().role!=='owner'||memberSnap.data().active!==true){
+      throw new Error('Company Owner membership needs administrator review. No access was changed.');
+     }
+     account={uid:user.uid,companyId:companySnap.id,role:'owner',active:true,createdAt:serverTimestamp()};
+     await setDoc(doc(db,'accounts',user.uid),account);
+     await setDoc(doc(db,'member_profiles',user.uid),{company:companyData.name||'',phone:companyData.phone||'',email:user.email||'',fullName:companyData.ownerName||''},{merge:true});
+    }
+   }
+   if(account&&account.active===true){
+    currentCompanyId=account.companyId||null;
     if(currentCompanyId){
      const memberSnap=await getDoc(doc(db,'companies',currentCompanyId,'members',user.uid));
      if(memberSnap.exists()&&memberSnap.data().active===true){role=memberSnap.data().role;const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists()){const companyData=companySnap.data();currentCompanyName=companyData.name||'';currentCompanyPlan=companyData.plan||'basic';currentCompanySubscriptionStatus=companyData.subscriptionStatus||'inactive';currentCompanySubscriptionEnd=companyData.subscriptionEndsAt||companyData.currentPeriodEnd||companyData.expiresAt||null}}
