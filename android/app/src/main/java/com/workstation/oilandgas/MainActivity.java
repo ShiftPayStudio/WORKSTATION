@@ -5,6 +5,9 @@ import android.os.Bundle;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ServiceWorkerController;
+import android.webkit.WebSettings;
+import android.os.Build;
 import android.webkit.ValueCallback;
 import android.content.Intent;
 import android.net.Uri;
@@ -25,6 +28,9 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(Color.rgb(9, 12, 11));
         w.setNavigationBarColor(Color.rgb(9, 12, 11));
         w.getDecorView().setSystemUiVisibility(0);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        }
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(9, 12, 11));
         webView.getSettings().setJavaScriptEnabled(true);
@@ -33,7 +39,14 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(true);
         webView.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    view.evaluateJavascript("if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.update()})})}", null);
+                }
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
