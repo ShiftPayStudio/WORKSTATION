@@ -89,6 +89,16 @@ test("members cannot change their own account role or company", async () => {
   await assertFails(updateDoc(doc(staff, "accounts/staff-user"), { companyId: "another-company" }));
 });
 
+test("company owner cannot promote a member to owner or rewrite member identity", async () => {
+  const owner = env.authenticatedContext("company-owner").firestore();
+  await assertFails(updateDoc(doc(owner, "companies/acme/members/staff-user"), { role: "owner" }));
+  await assertFails(updateDoc(doc(owner, "companies/acme/members/staff-user"), { uid: "attacker" }));
+  await assertSucceeds(updateDoc(doc(owner, "companies/acme/members/staff-user"), {
+    role: "viewer",
+    updatedBy: "company-owner"
+  }));
+});
+
 test("company owner can deactivate a member without deleting history", async () => {
   const owner = env.authenticatedContext("company-owner").firestore();
   await assertSucceeds(updateDoc(doc(owner, "accounts/staff-user"), { active: false, updatedAt: Timestamp.now() }));
