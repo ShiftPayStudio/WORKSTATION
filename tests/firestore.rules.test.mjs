@@ -158,6 +158,18 @@ test("published company share snapshots cannot be edited after creation", async 
   }));
 });
 
+test("activity log creation must identify the authenticated actor", async () => {
+  const staff = env.authenticatedContext("staff-user").firestore();
+  await assertSucceeds(setDoc(doc(staff, "companies/acme/activity_logs/own-log"), {
+    actorUid: "staff-user",
+    description: "Own action"
+  }));
+  await assertFails(setDoc(doc(staff, "companies/acme/activity_logs/forged-log"), {
+    actorUid: "company-owner",
+    description: "Forged actor"
+  }));
+});
+
 test("company members cannot delete activity logs", async () => {
   const owner = env.authenticatedContext("company-owner").firestore();
   const staff = env.authenticatedContext("staff-user").firestore();
