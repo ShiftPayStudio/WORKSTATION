@@ -1,7 +1,7 @@
 name: WORKSTATION validation
 on:
   push:
-    branches: [audit/security-hardening-dec-2026]
+    branches: [audit/security-hardening-dec-2026, feature/multi-attachments-r2-dec-2026]
   pull_request:
     branches: [main]
     paths:
@@ -9,6 +9,9 @@ on:
       - "team.js"
       - "operations.js"
       - "operations-extensions.js"
+      - "attachments-client.js"
+      - "cloudflare/**"
+      - "ATTACHMENTS_SETUP.md"
       - "firestore.rules"
       - "tests/**"
       - "firebase.json"
@@ -40,5 +43,7 @@ jobs:
           node --check team.js
           node --check operations.js
           node --check operations-extensions.js
+          node --check attachments-client.js
+          node --check cloudflare/attachments-worker.js
       - name: Run Firestore rules tests in emulator
         run: npx firebase-tools emulators:exec --only firestore --project demo-workstation "node --test tests/firestore.rules.test.mjs"
