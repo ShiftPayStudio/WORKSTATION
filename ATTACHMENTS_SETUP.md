@@ -22,10 +22,10 @@ Creating the bucket does not deploy the Edge Function or activate uploads. Do no
 1. Keep `workstation-attachments` private and keep its 25 MB file limit.
 2. Deploy `supabase/functions/workstation-attachments/index.ts` as the function named `workstation-attachments`.
 3. Configure these Edge Function secrets in Supabase Dashboard → Edge Functions → Secrets (menu wording may vary):
-   - `SUPABASE_URL` = the project URL.
    - `SUPABASE_SECRET_KEY` = the project's server-side Secret API key (`sb_secret_...`). A legacy `service_role` key can be used only if the new Secret API key is unavailable.
    - `FIREBASE_PROJECT_ID` = `workstation-43811`.
    - `ATTACHMENTS_BUCKET` = `workstation-attachments`.
+   - Supabase normally injects `SUPABASE_URL` automatically. The function reads that built-in value; only set it manually if the deployed environment does not provide it.
 4. Never put `SUPABASE_SECRET_KEY` or a `service_role` key in browser code, APK assets, GitHub, screenshots, or chat. The frontend publishable key is public by design and is not a secret.
 5. The function config sets `verify_jwt = false` because the app authenticates with Firebase. The function itself verifies Firebase ID tokens and Firestore membership. Do not remove that verification.
 6. Keep the bucket private. Do not create permissive public Storage policies; the Edge Function uses the server-side key only after Firebase authorization.
