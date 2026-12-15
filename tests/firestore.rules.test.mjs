@@ -47,6 +47,7 @@ test("company members can read and create inventory records", async () => {
   for (const uid of ["company-owner", "staff-user", "viewer-user"]) {
     const db = env.authenticatedContext(uid).firestore();
     await assertSucceeds(getDocs(collection(db, "companies/acme/equipment_records")));
+    await assertSucceeds(updateDoc(doc(db, "companies/acme/equipment_records/asset-1"), { quantity: 2, updatedBy: uid }));
     await assertSucceeds(setDoc(doc(db, `companies/acme/equipment_records/new-${uid}`), { name: "Valve" }));
   }
 });
