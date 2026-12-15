@@ -36,11 +36,30 @@ export async function uploadAttachments(module,recordId,inputId){
  }
  return uploaded;
 }
+function esc(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 export function renderAttachmentLinks(items){
  if(!Array.isArray(items)||!items.length)return '';
- return '<div class="movement-detail"><span>ATTACHMENTS · '+items.length+'</span>'+items.map(a=>'<div class="row" style="gap:7px;margin-top:6px"><a class="btn" href="'+String(a.url||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" target="_blank" rel="noopener">'+String(a.fileName||a.originalName||'Open attachment').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</a><small class="hint">'+Math.ceil((a.size||0)/1024)+' KB</small></div>').join('')+'</div>';
+ return '<div class="movement-detail"><span>ATTACHMENTS · '+items.length+'</span>'+items.map(a=>'<div class="row" style="gap:7px;margin-top:6px"><button class="btn" type="button" data-ws-attachment="'+esc(a.url||'')+'" data-ws-name="'+esc(a.fileName||a.originalName||'attachment')+'">'+esc(a.fileName||a.originalName||'Open attachment')+'</button><small class="hint">'+Math.ceil((a.size||0)/1024)+' KB</small></div>').join('')+'</div>';
 }
-export function bindAttachmentPreview(inputId){
- const input=document.getElementById(inputId);
- if(input)input.addEventListener('change',()=>previewAttachments(inputId));
+if(!window.__workstationAttachmentDownloadBound){
+ window.__workstationAttachmentDownloadBound=true;
+ document.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-ws-attachment]');
+  if(!button)return;
+  const original=button.textContent;
+  button.disabled=true;button.textContent='Preparing download…';
+  try{
+   const user=getAuth(getApp()).currentUser;
+   if(!user)throw new Error('Sign in again to download this file.');
+   const token=await user.getIdToken();
+   const response=await fetch(button.dataset.wsAttachment,{headers:{authorization:'Bearer '+token}});
+   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Download failed.');}
+   const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=objectUrl;a.download=button.dataset.wsName||'attachment';document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+  }catch(error){alert(error.message||'Download failed.')}
+  finally{button.disabled=false;button.textContent=original;}
+ });
 }
