@@ -30,7 +30,7 @@ service cloud.firestore {
         request.resource.data.subscriptionStatus == "trial" &&
         !request.resource.data.keys().hasAny(["subscriptionEndsAt", "currentPeriodEnd", "expiresAt"]);
       allow get: if isCompanyMember(companyId) || (signedIn() && resource.data.ownerUid == request.auth.uid);
-      allow list: if isOwner();
+      allow list: if isOwner() || (signedIn() && resource.data.ownerUid == request.auth.uid);
       // Company owners can edit profile details only. Billing entitlements
       // are server-managed and cannot be self-upgraded through Firestore.
       allow update: if isCompanyOwner(companyId) &&
