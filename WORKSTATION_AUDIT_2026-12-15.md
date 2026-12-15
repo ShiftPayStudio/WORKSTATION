@@ -29,6 +29,7 @@ This is a source-level review, not a production end-to-end test. No live Firesto
 15. Added a recovery path for company registration interrupted after the company document was created. A company owner can query only their own company record and complete missing membership/account setup on the next sign-in. If company creation itself fails, the newly-created Auth user is deleted where possible.
 16. Updated paid-plan recognition to include the displayed Starter and Business plan codes.
 17. Added an Android debug build workflow using Gradle 8.9, so the repository can build a debug APK without a checked-in Gradle Wrapper.
+18. Fixed Android Back navigation: it now closes the topmost app modal or returns from a module to Home before exiting the app.
 
 These changes are on `audit/security-hardening-dec-2026` only. They have not been merged to `main`, published to Firebase, or deployed.
 
