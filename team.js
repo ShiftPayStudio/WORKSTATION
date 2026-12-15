@@ -10,6 +10,8 @@ let ctx={user:null,companyId:null,role:null,companyName:''};
 const companyPath=(name)=>collection(db,'companies',ctx.companyId,name);
 const memberPath=(uid)=>doc(db,'companies',ctx.companyId,'members',uid);
 const invitationPath=(code)=>doc(db,'companies',ctx.companyId,'invitations',code);
+const blockedEmailPath=(email)=>doc(db,'companies',ctx.companyId,'blocked_emails',String(email||'').trim().toLowerCase());
+const accountPath=(uid)=>doc(db,'accounts',uid);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function logActivity(type,description,extra={}) {
@@ -33,11 +35,12 @@ async function loadTeam() {
   list.replaceChildren();
   if(!snap.size){list.textContent='No team members yet.';return}
   snap.docs.sort((a,b)=>String(a.data().name||a.data().email||'').localeCompare(String(b.data().name||b.data().email||''))).forEach(member=>{
-   const data=member.data(),uid=member.id;
-   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:7px;align-items:center;padding:11px 0;border-bottom:1px solid #303b32';
+   const data=member.data(),uid=member.id,emailValue=String(data.email||'').trim().toLowerCase();
+   const blockedSnap=emailValue?await getDoc(blockedEmailPath(emailValue)):null, isBlocked=!!blockedSnap?.exists();
+   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:7px;align-items:center;padding:11px 0;border-bottom:1px solid #303b32';
    const info=document.createElement('div');
    const name=document.createElement('b');name.textContent=data.name||data.email||uid;name.style.cssText='display:block;font-size:12px;color:#f0d68c';
-   const email=document.createElement('small');email.textContent=(data.email||'')+' · '+(data.active===false?'Inactive':'Active');email.style.cssText='display:block;color:#9da79f;font-size:10px;margin-top:4px';
+   const email=document.createElement('small');email.textContent=(data.email||'')+' · '+(isBlocked?'EMAIL BLOCKED':data.active===false?'Inactive':'Active');email.style.cssText='display:block;color:#9da79f;font-size:10px;margin-top:4px';
    info.append(name,email);row.append(info);
    if(uid===ctx.user.uid){const own=document.createElement('span');own.className='pill';own.textContent='OWNER';row.append(own)}
    else {
@@ -46,11 +49,12 @@ async function loadTeam() {
     roleSelect.value=data.role==='viewer'?'viewer':'staff';
     roleSelect.onchange=async()=>{try{await updateDoc(memberPath(uid),{role:roleSelect.value,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await logActivity('team_role_updated','Updated '+(data.email||uid)+' role to '+roleSelect.value,{targetUid:uid});email.textContent=(data.email||'')+' · '+(data.active===false?'Inactive':'Active')}catch(e){alert('Could not update role: '+e.message);roleSelect.value=data.role==='viewer'?'viewer':'staff'}};
     row.append(roleSelect);
-    const blockBtn=document.createElement('button');blockBtn.type='button';blockBtn.className='btn';blockBtn.textContent=data.active===false?'Unblock':'Block';blockBtn.title=data.active===false?'Restore this member access':'Block this member from the company workspace';blockBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
-    blockBtn.onclick=async()=>{const blocking=data.active!==false;if(!confirm((blocking?'Block ':'Unblock ')+(data.email||uid)+'? '+(blocking?'They will lose access to this company workspace.':'They will regain access to this company workspace.')))return;blockBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:!blocking,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await logActivity(blocking?'team_member_blocked':'team_member_unblocked',(blocking?'Blocked ':'Unblocked ')+(data.email||uid),{targetUid:uid});await loadTeam()}catch(e){alert('Could not change member access: '+e.message);blockBtn.disabled=false}};
+    const blockBtn=document.createElement('button');blockBtn.type='button';blockBtn.className='btn';blockBtn.textContent=isBlocked?'Unblock Email':'Block Email';blockBtn.title=isBlocked?'Allow this email to be invited again':'Prevent this email from joining or receiving new invitations';blockBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
+    blockBtn.onclick=async()=>{if(!emailValue)return alert('This member has no email address saved.');const blocking=!isBlocked;if(!confirm((blocking?'Block email ':'Unblock email ')+emailValue+'? '+(blocking?'This prevents future invitations and revokes this member’s access.':'This removes the email block; access will remain inactive until you restore the member.')))return;blockBtn.disabled=true;try{if(blocking){await setDoc(blockedEmailPath(emailValue),{email:emailValue,memberUid:uid,blockedAt:serverTimestamp(),blockedBy:ctx.user.uid});await updateDoc(memberPath(uid),{active:false,blocked:true,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});await updateDoc(accountPath(uid),{active:false,updatedAt:serverTimestamp()}).catch(()=>{});if(data.invitationId)await updateDoc(invitationPath(data.invitationId),{status:'revoked',revokedAt:serverTimestamp(),revokedBy:ctx.user.uid}).catch(()=>{});}else{await deleteDoc(blockedEmailPath(emailValue));await updateDoc(memberPath(uid),{blocked:false,updatedAt:serverTimestamp(),updatedBy:ctx.user.uid});}await logActivity(blocking?'team_email_blocked':'team_email_unblocked',(blocking?'Blocked ':'Unblocked ')+emailValue,{targetUid:uid});await loadTeam()}catch(e){alert('Could not update email block: '+e.message);blockBtn.disabled=false}};
     row.append(blockBtn);
-    const removeBtn=document.createElement('button');removeBtn.type='button';removeBtn.className='btn danger';removeBtn.textContent='Remove';removeBtn.title='Remove this member from the company';removeBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
-    removeBtn.onclick=async()=>{if(!confirm('Remove '+(data.email||uid)+' from this company? Their company access will be revoked. Their Firebase sign-in account is not deleted.'))return;removeBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:false,removedAt:serverTimestamp(),removedBy:ctx.user.uid}).catch(()=>{});if(data.invitationId){await updateDoc(invitationPath(data.invitationId),{status:'revoked',revokedAt:serverTimestamp(),revokedBy:ctx.user.uid}).catch(()=>{})}await deleteDoc(memberPath(uid));await logActivity('team_member_removed','Removed '+(data.email||uid)+' from company team',{targetUid:uid});await loadTeam()}catch(e){alert('Could not remove member: '+e.message);removeBtn.disabled=false}};
+    const removeBtn=document.createElement('button');removeBtn.type='button';removeBtn.className='btn danger';removeBtn.textContent=data.removed?'Removed':data.active===false?'Restore':'Remove';removeBtn.title=data.active===false?'Restore this member access':'Remove this member from the company';removeBtn.style.cssText='padding:6px 9px;font-size:10px;min-height:30px;white-space:nowrap';
+    removeBtn.disabled=!!data.removed;
+    removeBtn.onclick=async()=>{if(data.active===false){if(isBlocked)return alert('Unblock this email first before restoring access.');if(!confirm('Restore access for '+(data.email||uid)+'?'))return;removeBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:true,removed:false,restoredAt:serverTimestamp(),updatedBy:ctx.user.uid});await updateDoc(accountPath(uid),{active:true,updatedAt:serverTimestamp()}).catch(()=>{});await logActivity('team_member_restored','Restored '+(data.email||uid)+' to company team',{targetUid:uid});await loadTeam()}catch(e){alert('Could not restore member: '+e.message);removeBtn.disabled=false}return;}if(!confirm('Remove '+(data.email||uid)+' from this company? Their access will be revoked. Their Firebase sign-in account and inventory history will not be deleted.'))return;removeBtn.disabled=true;try{await updateDoc(memberPath(uid),{active:false,removed:true,removedAt:serverTimestamp(),removedBy:ctx.user.uid,updatedAt:serverTimestamp()});await updateDoc(accountPath(uid),{active:false,updatedAt:serverTimestamp()}).catch(()=>{});if(data.invitationId)await updateDoc(invitationPath(data.invitationId),{status:'revoked',revokedAt:serverTimestamp(),revokedBy:ctx.user.uid}).catch(()=>{});await logActivity('team_member_removed','Removed '+(data.email||uid)+' from company team',{targetUid:uid});await loadTeam()}catch(e){alert('Could not remove member: '+e.message);removeBtn.disabled=false}};
     row.append(removeBtn);
    }
    list.append(row);
@@ -64,6 +68,8 @@ async function createInvitation(event) {
  if(!email)return;
  const btn=$('teamInviteSubmit'),result=$('teamInviteResult');btn.disabled=true;result.hidden=true;
  try {
+  const blocked=await getDoc(blockedEmailPath(email));if(blocked.exists())throw Error('This email address is blocked by the Company Owner and cannot be invited.');
+  const existing=await getDocs(companyPath('members'));if(existing.docs.some(d=>String(d.data().email||'').toLowerCase()===email&&d.data().active===true))throw Error('This email is already an active team member.');
   const ref=doc(companyPath('invitations'));
   const expiresAt=Timestamp.fromDate(new Date(Date.now()+7*86400000));
   await setDoc(ref,{email,role,name:'',companyName:ctx.companyName,status:'pending',createdBy:ctx.user.uid,createdAt:serverTimestamp(),expiresAt});
@@ -100,6 +106,7 @@ async function joinCompany(event) {
   if(parts.length!==2||!parts[0]||!parts[1])throw Error('Invitation code is not valid.');
   const companyId=parts[0],inviteId=parts[1];
   credential=await createUserWithEmailAndPassword(joinAuth,email,password);
+  const blockedSnap=await getDoc(doc(joinDb,'companies',companyId,'blocked_emails',email));if(blockedSnap.exists())throw Error('This email address has been blocked by the Company Owner. Contact the Owner if you believe this is a mistake.');
   const inviteSnap=await getDoc(doc(joinDb,'companies',companyId,'invitations',inviteId));
   if(!inviteSnap.exists())throw Error('Invitation code not found. Check the code with your Company Owner.');
   const invitation=inviteSnap.data();
