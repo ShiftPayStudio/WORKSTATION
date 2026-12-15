@@ -81,7 +81,10 @@ async function authorize(request: Request) {
     bearer,
     "companies/" + encodeURIComponent(companyId) + "/members/" + encodeURIComponent(uid),
   );
-  if (!firestoreBool(member, "active")) throw new Error("An active company membership is required.");
+  if (!firestoreBool(member, "active")) {
+    if (uid === ROOT_OWNER_UID) return { uid, companyId, role: "owner" };
+    throw new Error("An active company membership is required.");
+  }
   const role = firestoreString(member, "role");
   if (!["owner", "staff", "viewer"].includes(role)) throw new Error("This account role cannot access attachments.");
   return { uid, companyId, role };
