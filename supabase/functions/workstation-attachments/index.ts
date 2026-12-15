@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
-const PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID") ?? "";
+const PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID") ?? "workstation-43811";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
 let defaultSecretKey = "";
@@ -91,7 +91,7 @@ async function authorize(request: Request) {
     throw new Error("An active company membership is required.");
   }
   const role = firestoreString(member, "role");
-  if (!["owner", "staff", "viewer"].includes(role)) throw new Error("This account role cannot access attachments.");
+  if (!["owner", "staff", "user", "viewer"].includes(role)) throw new Error("This account role cannot access attachments.");
   return { uid, companyId, role };
 }
 function storageClient() {
