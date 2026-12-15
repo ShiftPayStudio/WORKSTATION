@@ -17,7 +17,8 @@ const ALLOWED_TYPES = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 ]);
 const jwks = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-const corsOrigin = "https://shiftpaystudio.github.io";\nconst ROOT_OWNER_UID = "teACHgF4LPWK3L3pV11dkDDtbkf1";
+const corsOrigin = "https://shiftpaystudio.github.io";
+const ROOT_OWNER_UID = "teACHgF4LPWK3L3pV11dkDDtbkf1";
 
 function headers(origin: string | null, extra: Record<string, string> = {}) {
   const allowedOrigin = origin === corsOrigin ? corsOrigin : (origin === null ? corsOrigin : "null");
