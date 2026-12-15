@@ -3,7 +3,7 @@ on:
   push:
     branches: [audit/security-hardening-dec-2026, feature/multi-attachments-r2-dec-2026]
   pull_request:
-    branches: [main]
+    branches: [main, audit/security-hardening-dec-2026]
     paths:
       - "index.html"
       - "team.js"
