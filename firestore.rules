@@ -65,7 +65,7 @@ service cloud.firestore {
         allow get, list: if signedIn() && (request.auth.uid == userId || isCompanyOwner(companyId));
         // Allow the authenticated creator named on the company document to
         // establish the first Owner membership during company registration.
-        allow create: if signedIn() && (
+        allow create: if signedIn() && request.resource.data.uid == userId && (
           (request.auth.uid == userId &&
            request.resource.data.uid == request.auth.uid &&
            request.resource.data.role == "owner" &&
