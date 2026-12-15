@@ -49,6 +49,8 @@ test("new company creator can create the initial Owner membership", async () => 
   await assertSucceeds(setDoc(doc(creator, "companies/new-co"), {
     ownerUid: "new-owner",
     ownerEmail: "new-owner@example.com",
+    plan: "trial",
+    subscriptionStatus: "trial",
     name: "New Company"
   }));
   await assertSucceeds(setDoc(doc(creator, "companies/new-co/members/new-owner"), {
