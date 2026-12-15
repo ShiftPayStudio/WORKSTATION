@@ -1,0 +1,34 @@
+name: WORKSTATION Android debug build
+on:
+  push:
+    branches: [audit/security-hardening-dec-2026]
+    paths:
+      - "android/**"
+      - "index.html"
+      - "team.js"
+      - "operations.js"
+      - "operations-extensions.js"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build Android debug APK
+        run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workstation-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
