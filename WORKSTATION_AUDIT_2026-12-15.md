@@ -14,12 +14,22 @@ This is a source-level review, not a production end-to-end test. No live Firesto
 ## Safe fixes prepared on this audit branch
 1. Invitation lookup now checks the invitation document's stored email against the signed-in user's email. The previous expression referenced an undefined `emailId` wildcard in the invitation path.
 2. Blocked-email lookup now compares the normalized email document ID with the authenticated email. This allows invitees to check a non-existent block document without a failed rules evaluation.
-3. Account creation now requires the account role and active state to match the already-created company membership. Ordinary members can no longer edit their own account role or company assignment; company owners can only toggle a member's active state.
-4. Legacy root shared-view snapshot records restrict deletion to the designated legacy Owner.
-5. Removed unused Android CAMERA permission and camera hardware declaration. Gallery file selection remains supported by the Android WebView file picker.
-6. Removed the QR camera scanner from Operations Hub while retaining QR generation, download and print.
+3. Fixed a company-registration blocker: the authenticated user named as a new company's `ownerUid` can now create the first active Owner membership, after which the matching account document can be created.
+4. Account creation requires the account role and active state to match the company membership. Members cannot edit their own account role or company assignment. Company owners can only toggle an existing member account's active state.
+5. Company owners cannot create member documents with a mismatched UID, promote staff/viewers to Owner, or rewrite member identity fields. Role/status updates are restricted to the fields used by Team Management.
+6. Activity log creation now requires `actorUid` to match the authenticated user; activity logs remain append-only.
+7. Published shared-view snapshots cannot be edited after creation, preventing staff from silently changing the content behind an existing public link.
+8. Legacy root shared-view snapshot records restrict deletion to the designated legacy Owner.
+9. Removed unused Android CAMERA permission and camera hardware declaration. Gallery file selection remains supported by the Android WebView file picker.
+10. Removed the QR camera scanner from Operations Hub while retaining QR generation, download and print.
 
 These changes are on `audit/security-hardening-dec-2026` only. They have not been merged to `main`, published to Firebase, or deployed.
+
+## Automated validation
+- GitHub Actions run 49480045743 completed successfully.
+- All four JavaScript syntax checks passed.
+- Firestore Emulator security tests: **12 passed, 0 failed**. Coverage includes first company Owner registration, Owner/User/Viewer inventory access, deletion boundaries, account role protection, invitation acceptance, blocked-email lookup, member UID integrity, immutable shared snapshots and audit actor integrity.
+- This is still not a real-device or production Firebase end-to-end test.
 
 ## Important findings / blockers
 - **Payment is not implemented.** The Premium cards are display-only; there is no checkout, verified payment callback, subscription activation, or server-enforced plan entitlement.
