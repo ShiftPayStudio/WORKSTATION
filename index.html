@@ -445,7 +445,7 @@ function dateValue(value){
 function isDeveloperAccount(){return !!currentUser&&currentUser.uid===OWNER_UID}
 function isPaidCompanyActive(){
  if(!currentCompanyId||currentCompanySubscriptionStatus!=='active')return false;
- if(!['professional','enterprise','premium'].includes(String(currentCompanyPlan||'').toLowerCase()))return false;
+ if(!['starter','business','enterprise','professional','premium'].includes(String(currentCompanyPlan||'').toLowerCase()))return false;
  const expiry=dateValue(currentCompanySubscriptionEnd);
  return !!expiry&&expiry.getTime()>Date.now();
 }
