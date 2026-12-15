@@ -137,18 +137,25 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == userId &&
         request.resource.data.uid == request.auth.uid &&
         ((isOwner() && request.resource.data.role == "owner") ||
-         (isCompanyMember(request.resource.data.companyId) &&
-          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]));
-      allow update: if (signedIn() && request.auth.uid == userId &&
-        request.resource.data.uid == request.auth.uid &&
-        ((isOwner() && request.resource.data.role == "owner") ||
-         (isCompanyMember(request.resource.data.companyId) &&
-          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]))) ||
+         (request.resource.data.companyId is string &&
+          isCompanyMember(request.resource.data.companyId) &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.uid == request.auth.uid &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.active == true &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role == request.resource.data.role &&
+          request.resource.data.active == true));
+      // Members cannot edit their own account role or company assignment.
+      // The designated developer may maintain the developer account; company
+      // owners may only toggle an existing member's active state.
+      allow update: if (isOwner() && request.auth.uid == userId &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.role == "owner") ||
         (signedIn() && resource.data.companyId is string &&
          isCompanyOwner(resource.data.companyId) &&
          request.resource.data.uid == resource.data.uid &&
          request.resource.data.companyId == resource.data.companyId &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["active", "updatedAt"]));
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["active", "updatedAt"]) &&
+         request.resource.data.active is bool);
       allow delete: if false;
     }
     match /member_profiles/{userId} {
