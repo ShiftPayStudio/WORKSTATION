@@ -89,11 +89,20 @@ onAuthStateChanged(auth,async user=>{
  try{
   if(user.uid===OWNER){
    ctx.role='owner';
-   const matches=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
-   if(matches.size===1){
-    ctx.companyId=matches.docs[0].id;
-    // The main app creates the developer's company membership during its own auth callback.
-    // Wait briefly for that link before loading company-scoped inventory.
+   // Prefer the already-linked workspace account. A query by ownerUid can return
+   // more than one legacy company and must not silently fall back to root records.
+   const account=await getDoc(doc(db,'accounts',user.uid));
+   if(account.exists()&&account.data().active===true&&account.data().companyId){
+    const linkedId=String(account.data().companyId);
+    const company=await getDoc(doc(db,'companies',linkedId));
+    if(company.exists()&&company.data().ownerUid===user.uid)ctx.companyId=linkedId;
+   }
+   if(!ctx.companyId){
+    const matches=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
+    if(matches.size===1)ctx.companyId=matches.docs[0].id;
+   }
+   if(ctx.companyId){
+    // Wait for the main app's owner membership link before loading workspace data.
     for(let attempt=0;attempt<10;attempt++){
      const member=await getDoc(doc(db,'companies',ctx.companyId,'members',user.uid));
      if(member.exists()&&member.data().active){ctx.role=member.data().role||'owner';break}
