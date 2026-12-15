@@ -34,7 +34,7 @@ async function loadTeam() {
   const snap=await getDocs(companyPath('members'));
   list.replaceChildren();
   if(!snap.size){list.textContent='No team members yet.';return}
-  snap.docs.sort((a,b)=>String(a.data().name||a.data().email||'').localeCompare(String(b.data().name||b.data().email||''))).forEach(member=>{
+  for(const member of snap.docs.sort((a,b)=>String(a.data().name||a.data().email||'').localeCompare(String(b.data().name||b.data().email||'')))){
    const data=member.data(),uid=member.id,emailValue=String(data.email||'').trim().toLowerCase();
    const blockedSnap=emailValue?await getDoc(blockedEmailPath(emailValue)):null, isBlocked=!!blockedSnap?.exists();
    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:7px;align-items:center;padding:11px 0;border-bottom:1px solid #303b32';
@@ -58,7 +58,7 @@ async function loadTeam() {
     row.append(removeBtn);
    }
    list.append(row);
-  });
+  }
  } catch(err){list.textContent='Could not load team: '+err.message}
 }
 async function createInvitation(event) {
