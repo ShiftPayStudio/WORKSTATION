@@ -29,6 +29,9 @@ public class MainActivity extends Activity {
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
+        // Always request the latest hosted WORKSTATION web app.
+        // This bypasses WebView HTTP cache only; it does not clear app storage or Firestore data.
+        webView.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
@@ -46,8 +49,8 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        if (state == null) webView.loadUrl(APP_URL);
-        else webView.restoreState(state);
+        // Reload the hosted app on every app launch so web deployments appear in the APK too.
+        webView.loadUrl(APP_URL);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
