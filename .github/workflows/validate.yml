@@ -1,4 +1,4 @@
-name: WORKSTATION validation
+name: WORKSTATION validation # Checks private Supabase attachment code and Firebase rules
 on:
   push:
     branches: [audit/security-hardening-dec-2026, feature/multi-attachments-r2-dec-2026, feature/supabase-private-attachments-dec-2026]
