@@ -36,6 +36,7 @@ service cloud.firestore {
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.status == "pending" &&
           request.resource.data.email is string &&
+          !exists(/databases/$(database)/documents/companies/$(companyId)/blocked_emails/$(request.resource.data.email)) &&
           request.resource.data.role in ["staff", "viewer"];
         allow update: if isCompanyOwner(companyId) ||
           (signedIn() &&
@@ -44,6 +45,17 @@ service cloud.firestore {
            request.resource.data.status == "accepted" &&
            request.resource.data.acceptedUid == request.auth.uid &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "acceptedUid", "acceptedAt"]));
+        allow delete: if isCompanyOwner(companyId);
+      }
+
+      match /blocked_emails/{emailId} {
+        allow get: if isCompanyOwner(companyId) ||
+          (signedIn() && resource.data.email == request.auth.token.email);
+        allow list: if isCompanyOwner(companyId);
+        allow create: if isCompanyOwner(companyId) &&
+          request.resource.data.email == emailId &&
+          request.resource.data.email is string;
+        allow update: if false;
         allow delete: if isCompanyOwner(companyId);
       }
 
@@ -64,6 +76,7 @@ service cloud.firestore {
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.status == "pending" &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.expiresAt > request.time &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.email == request.auth.token.email &&
+           !exists(/databases/$(database)/documents/companies/$(companyId)/blocked_emails/$(request.auth.token.email)) &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.role == request.resource.data.role)
         );
         allow update: if isCompanyOwner(companyId) && request.resource.data.uid == resource.data.uid;
@@ -119,11 +132,21 @@ service cloud.firestore {
     match /accounts/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
       allow list: if false;
-      allow create, update: if signedIn() && request.auth.uid == userId &&
+      allow create: if signedIn() && request.auth.uid == userId &&
         request.resource.data.uid == request.auth.uid &&
         ((isOwner() && request.resource.data.role == "owner") ||
          (isCompanyMember(request.resource.data.companyId) &&
           get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]));
+      allow update: if (signedIn() && request.auth.uid == userId &&
+        request.resource.data.uid == request.auth.uid &&
+        ((isOwner() && request.resource.data.role == "owner") ||
+         (isCompanyMember(request.resource.data.companyId) &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]))) ||
+        (signedIn() && resource.data.companyId is string &&
+         isCompanyOwner(resource.data.companyId) &&
+         request.resource.data.uid == resource.data.uid &&
+         request.resource.data.companyId == resource.data.companyId &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["active", "updatedAt"]));
       allow delete: if false;
     }
     match /member_profiles/{userId} {
