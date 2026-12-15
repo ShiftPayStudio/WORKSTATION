@@ -78,5 +78,5 @@ onAuthStateChanged(auth,async user=>{
  ctx={user,companyId:null,role:null};if(!user)return;
  if(user.uid===OWNER)ctx.role='owner';
  try{const a=await getDoc(doc(db,'accounts',user.uid));if(a.exists()&&a.data().active){ctx.companyId=a.data().companyId||null;if(ctx.companyId){const m=await getDoc(doc(db,'companies',ctx.companyId,'members',user.uid));if(m.exists()&&m.data().active)ctx.role=m.data().role}}}catch(e){console.warn('Extension context:',e.message)}
- if(!loaded){loaded=true;const tabs=[['inspection','Inspection'],['maintenance','Maintenance'],['stocktake','Stock Take'],['tasks','Task Assignment'],['notifications','Notifications']];tabs.forEach(([id,label])=>tab(id,label));const old=document.querySelector('[data-ops-tab="alerts"]');if(old){old.dataset.opsTab='notifications';old.textContent='Notifications'}}
+ if(!loaded){loaded=true;const tabs=[['inspection','Inspection & Certification'],['maintenance','Maintenance & Repair'],['stocktake','Stock Take'],['tasks','Task Assignment']];tabs.forEach(([id,label])=>tab(id,label));const old=document.querySelector('[data-ops-tab="alerts"]');if(old){old.dataset.opsTab='notifications';old.textContent='Notifications'}}
 });
