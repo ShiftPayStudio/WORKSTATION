@@ -33,6 +33,7 @@ jobs:
           node --check /tmp/workstation-inline.mjs
           node --check team.js
           node --check operations.js
+          node --check operations-extensions.js
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
