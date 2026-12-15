@@ -1,32 +1,55 @@
-# WORKSTATION attachments storage (Cloudflare R2)
+# WORKSTATION private attachments — Supabase Storage
 
-## What this component does
-- Keeps original image/file bytes unchanged (no image compression or resizing).
+## Current design
+
+- Storage bucket: `workstation-attachments` (private; Public must remain OFF).
+- Project: `yocvddrvfvwhxkksmrha` in `ap-southeast-1`.
+- Keeps original image/file bytes unchanged; no image compression or resizing.
 - Supports multiple attachments per operational record.
-- Uses Firebase Authentication ID tokens and checks the caller's active Firestore account and company membership before upload/download.
-- Stores files in a private R2 bucket, partitioned by company, module, record and generated file ID.
-- Limits each file to 25 MB and accepts JPEG, PNG, WebP, HEIC, PDF, TXT, DOCX and XLSX.
-- Does not delete existing Firestore records or old attachment data.
+- Accepts JPEG, PNG, WebP, HEIC, PDF, TXT, DOCX and XLSX.
+- Enforces a maximum of 25 MB per file.
+- Uses the existing Firebase Authentication session and verifies the Firebase ID token.
+- Verifies the active Firestore account and active company membership before issuing short-lived upload/download URLs.
+- Stores objects under `companyId/module/recordId/fileId`; no public object URLs are stored.
+- Firestore records keep only attachment metadata and the private API route. No existing Firestore records or legacy inline/base64 fields are migrated or deleted.
 
-## Important: not live yet
-This repository addition does not create a Cloudflare account resource, R2 bucket, Worker deployment, DNS route, or secret. Do not tell users uploads are active until those steps and browser/device tests pass. No existing production Worker is modified by this source.
+## Not live until deployed and tested
 
-## Cloudflare setup (Owner action required)
-1. In Cloudflare, create a private R2 bucket named `workstation-attachments`.
-2. From this directory, deploy the Worker using Wrangler and the included `wrangler.attachments.toml` configuration (or configure the same values in the dashboard).
-3. Set the Worker variable `FIREBASE_PROJECT_ID=workstation-43811`.
-4. Bind the R2 bucket to the Worker as the `ATTACHMENTS` binding.
-5. Deploy to a dedicated Worker name/URL. Do not replace `workstation-payment` or `chatai-backend`.
-6. Configure the website's attachment API base URL to this dedicated Worker URL after the frontend integration is reviewed.
-7. Test Owner, User and Viewer accounts, cross-company access denial, invalid tokens, file-type rejection, 25 MB limit, multiple files, and Android gallery selection before enabling in production.
+Creating the bucket does not deploy the Edge Function or activate uploads. Do not tell users that uploads work until the function is deployed, the secrets are configured, and real browser plus Android gallery tests pass.
 
-## Security notes
-- Never make the bucket public.
-- Do not put R2 access keys in browser code or GitHub.
-- Worker verifies Firebase ID tokens against Google's published Secure Token JWKs and uses the same token to read account/membership documents under Firestore rules.
-- Each upload/download is scoped to the company ID derived from the authenticated Firestore account.
-- The Worker has no file-delete endpoint in this first iteration; removing a record must not silently erase stored history.
-- CORS is permissive for browser reachability; authentication and company-scoped authorization are enforced server-side. Tighten allowed origins to the production site and Android WebView origin before production.
+## Supabase setup (owner action)
 
-## Integration status
-This is the storage service foundation only. The existing Documents form and the Inspection, Maintenance, Stock Take and Task Assignment forms still need UI wiring to call this Worker, save returned attachment metadata on the corresponding Firestore record, and render multiple previews/download links. Existing inline/base64 image fields remain unchanged until migration is separately designed and tested.
+1. Keep `workstation-attachments` private and keep its 25 MB file limit.
+2. Deploy `supabase/functions/workstation-attachments/index.ts` as the function named `workstation-attachments`.
+3. Configure these Edge Function secrets in Supabase Dashboard → Edge Functions → Secrets (menu wording may vary):
+   - `SUPABASE_URL` = the project URL.
+   - `SUPABASE_SECRET_KEY` = the project's server-side Secret API key (`sb_secret_...`). A legacy `service_role` key can be used only if the new Secret API key is unavailable.
+   - `FIREBASE_PROJECT_ID` = `workstation-43811`.
+   - `ATTACHMENTS_BUCKET` = `workstation-attachments`.
+4. Never put `SUPABASE_SECRET_KEY` or a `service_role` key in browser code, APK assets, GitHub, screenshots, or chat. The frontend publishable key is public by design and is not a secret.
+5. The function config sets `verify_jwt = false` because the app authenticates with Firebase. The function itself verifies Firebase ID tokens and Firestore membership. Do not remove that verification.
+6. Keep the bucket private. Do not create permissive public Storage policies; the Edge Function uses the server-side key only after Firebase authorization.
+7. Ensure the Supabase project allows the deployed function and the production website origin `https://shiftpaystudio.github.io`.
+
+## Frontend integration
+
+The frontend uses the public Supabase project URL and publishable key, then requests a one-time signed upload token from the Edge Function. The file bytes are uploaded directly to the private bucket using that token. Downloads request a 60-second signed URL after Firebase authorization. The secret key is never sent to the browser.
+
+The existing WebView APK loads the hosted website, so the same frontend and attachment service can be shared after the website is deployed. This must still be verified on a real Android device.
+
+## Required verification before production
+
+- Owner, User/Staff and Viewer accounts.
+- Inactive accounts and inactive memberships are rejected.
+- Cross-company access is rejected.
+- Invalid/expired Firebase tokens are rejected.
+- Disallowed file types and files over 25 MB are rejected.
+- Multiple images/files upload with original bytes and filenames intact.
+- Downloads work only for an authenticated member of the owning company.
+- Android gallery/file picker works in the installed APK.
+- Existing records and old inline/base64 photos still render.
+- No subscription expiry, quota warning or app upgrade deletes or hides stored records.
+
+## Data retention
+
+This integration deliberately has no delete-object endpoint. Deleting an attachment record in the app must not silently delete its underlying file. Existing Firestore records are not migrated or removed by this change. Supabase Free plan quotas still apply; monitor Storage and egress usage.
