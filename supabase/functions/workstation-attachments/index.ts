@@ -3,7 +3,12 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 const PROJECT_ID = Deno.env.get("FIREBASE_PROJECT_ID") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SUPABASE_SECRET_KEY = Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
+const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
+let defaultSecretKey = "";
+try { defaultSecretKey = JSON.parse(secretKeysRaw).default ?? ""; } catch { /* legacy/manual secret fallback below */ }
+const SUPABASE_SECRET_KEY = defaultSecretKey ||
+  Deno.env.get("SUPABASE_SECRET_KEY") ||
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const BUCKET = Deno.env.get("ATTACHMENTS_BUCKET") ?? "workstation-attachments";
 const MAX_BYTES = 25 * 1024 * 1024;
 const ALLOWED_MODULES = new Set([
