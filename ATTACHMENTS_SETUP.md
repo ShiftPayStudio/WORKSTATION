@@ -5,7 +5,7 @@
 - Storage bucket: `workstation-attachments` (private; Public must remain OFF).
 - Project: `yocvddrvfvwhxkksmrha` in `ap-southeast-1`.
 - Keeps original image/file bytes unchanged; no image compression or resizing.
-- Supports multiple attachments per operational record.
+- Supports multiple attachments per operational record, including Documents, Inspection, Maintenance, Stock Take, Task Assignment, Equipment Movement, Tools, Measurement and Special Tools.
 - Accepts JPEG, PNG, WebP, HEIC, PDF, TXT, DOCX and XLSX.
 - Enforces a maximum of 25 MB per file.
 - Uses the existing Firebase Authentication session and verifies the Firebase ID token.
@@ -35,7 +35,7 @@ Creating the bucket does not deploy the Edge Function or activate uploads. Do no
 
 The frontend uses the public Supabase project URL and publishable key, then requests a one-time signed upload token from the Edge Function. The file bytes are uploaded directly to the private bucket using that token. Downloads request a 60-second signed URL after Firebase authorization. The secret key is never sent to the browser.
 
-The existing WebView APK loads the hosted website, so the same frontend and attachment service can be shared after the website is deployed. This must still be verified on a real Android device.
+The existing WebView APK loads the hosted website, so the same frontend and attachment service can be shared after the website is deployed. This must still be verified on a real Android device. Existing profile photos remain in the profile field; the private attachment service is used for operational record images and files.
 
 ## Required verification before production
 
