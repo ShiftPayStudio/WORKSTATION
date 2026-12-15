@@ -87,8 +87,20 @@ service cloud.firestore {
         allow delete: if isCompanyOwner(companyId);
       }
       match /{collectionName}/{documentId} {
-        allow read, create, update: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables"] && isCompanyMember(companyId);
+        allow read, create, update: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables", "inspection_records", "maintenance_records", "stocktake_sessions"] && isCompanyMember(companyId);
         allow delete: if collectionName in ["equipment_records", "inventory", "oil_register", "oil_movements", "movements", "photo_logs", "tool_measurement", "consumables"] && isCompanyOwner(companyId);
+      }
+      match /task_assignments/{taskId} {
+        allow read: if isCompanyOwner(companyId) ||
+          (isCompanyMember(companyId) &&
+           (resource.data.assigneeUid == request.auth.uid || resource.data.createdBy == request.auth.uid));
+        allow create: if isCompanyOwner(companyId);
+        allow update: if isCompanyOwner(companyId) ||
+          (isCompanyMember(companyId) &&
+           resource.data.assigneeUid == request.auth.uid &&
+           request.resource.data.status == "completed" &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "completedBy", "completedAt", "updatedAt"]));
+        allow delete: if isCompanyOwner(companyId);
       }
       match /activity_logs/{logId} {
         allow read, create: if isCompanyMember(companyId);
@@ -165,6 +177,18 @@ service cloud.firestore {
     }
     match /consumables/{id} {
       allow read, create, update: if activeMember();
+      allow delete: if isOwner();
+    }
+    match /inspection_records/{id} { allow read, create, update: if activeMember(); allow delete: if isOwner(); }
+    match /maintenance_records/{id} { allow read, create, update: if activeMember(); allow delete: if isOwner(); }
+    match /stocktake_sessions/{id} { allow read, create, update: if activeMember(); allow delete: if isOwner(); }
+    match /task_assignments/{id} {
+      allow read: if signedIn() && (isOwner() || resource.data.assigneeUid == request.auth.uid || resource.data.createdBy == request.auth.uid);
+      allow create: if isOwner();
+      allow update: if signedIn() && (isOwner() ||
+        (resource.data.assigneeUid == request.auth.uid &&
+         request.resource.data.status == "completed" &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "completedBy", "completedAt", "updatedAt"])));
       allow delete: if isOwner();
     }
     match /activity_logs/{id} {
