@@ -49,8 +49,10 @@ service cloud.firestore {
       }
 
       match /blocked_emails/{emailId} {
+        // The document ID is the normalized email. Comparing the path variable
+        // also permits a signed-in invitee to check a non-existent block record.
         allow get: if isCompanyOwner(companyId) ||
-          (signedIn() && resource.data.email == request.auth.token.email);
+          (signedIn() && emailId == request.auth.token.email);
         allow list: if isCompanyOwner(companyId);
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.email == emailId &&
