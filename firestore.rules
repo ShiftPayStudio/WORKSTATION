@@ -31,7 +31,7 @@ service cloud.firestore {
 
       match /invitations/{inviteId} {
         allow get: if isCompanyOwner(companyId) ||
-          (signedIn() && resource.data.email == request.auth.token.email);
+          (signedIn() && emailId == request.auth.token.email);
         allow list: if isCompanyOwner(companyId);
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.status == "pending" &&
