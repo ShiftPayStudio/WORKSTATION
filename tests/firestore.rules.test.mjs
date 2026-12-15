@@ -43,6 +43,28 @@ before(async () => {
 
 after(async () => { await env?.cleanup(); });
 
+test("new company creator can create the initial Owner membership", async () => {
+  const creator = env.authenticatedContext("new-owner", { email: "new-owner@example.com" }).firestore();
+  await assertSucceeds(setDoc(doc(creator, "companies/new-co"), {
+    ownerUid: "new-owner",
+    ownerEmail: "new-owner@example.com",
+    name: "New Company"
+  }));
+  await assertSucceeds(setDoc(doc(creator, "companies/new-co/members/new-owner"), {
+    uid: "new-owner",
+    email: "new-owner@example.com",
+    name: "New Owner",
+    role: "owner",
+    active: true
+  }));
+  await assertSucceeds(setDoc(doc(creator, "accounts/new-owner"), {
+    uid: "new-owner",
+    companyId: "new-co",
+    role: "owner",
+    active: true
+  }));
+});
+
 test("company members can read and create inventory records", async () => {
   for (const uid of ["company-owner", "staff-user", "viewer-user"]) {
     const db = env.authenticatedContext(uid).firestore();
