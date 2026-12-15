@@ -88,7 +88,21 @@ service cloud.firestore {
            !exists(/databases/$(database)/documents/companies/$(companyId)/blocked_emails/$(request.auth.token.email)) &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.role == request.resource.data.role)
         );
-        allow update: if isCompanyOwner(companyId) && request.resource.data.uid == resource.data.uid;
+        allow update: if isCompanyOwner(companyId) &&
+          request.resource.data.uid == resource.data.uid &&
+          (
+            (userId != request.auth.uid &&
+             request.resource.data.role in ["staff", "viewer"] &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "role", "active", "blocked", "removed", "removedAt", "removedBy",
+               "restoredAt", "updatedAt", "updatedBy"
+             ])) ||
+            (userId == request.auth.uid && isOwner() &&
+             request.resource.data.role == "owner" &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "email", "name", "active", "createdAt"
+             ]))
+          );
         allow delete: if isCompanyOwner(companyId) && userId != request.auth.uid;
       }
 
