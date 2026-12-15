@@ -10,7 +10,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Color;
 import android.view.Window;
-import android.view.WindowManager;
+import android.content.ClipData;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -28,9 +29,8 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.rgb(9, 12, 11));
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setAllowFileAccess(false);
-        // Always request the latest hosted WORKSTATION web app.
-        // This bypasses WebView HTTP cache only; it does not clear app storage or Firestore data.
+        webView.getSettings().setAllowFileAccess(true);
+        webView.getSettings().setAllowContentAccess(true);
         webView.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
         webView.setWebViewClient(new WebViewClient());
@@ -39,16 +39,13 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 try {
-                    Intent picker;
-                    try {
-                        picker = params.createIntent();
-                    } catch (Exception createError) {
-                        picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        picker.addCategory(Intent.CATEGORY_OPENABLE);
-                        picker.setType("*/*");
-                        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
-                    }
-                    Intent chooser = Intent.createChooser(picker, "Choose image or file");
+                    Intent picker = new Intent(Intent.ACTION_GET_CONTENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("image/*");
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    boolean multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                    Intent chooser = Intent.createChooser(picker, "Select equipment photo");
                     startActivityForResult(chooser, FILE_CHOOSER);
                     return true;
                 } catch (Exception e) {
@@ -59,15 +56,27 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        // Reload the hosted app on every app launch so web deployments appear in the APK too.
         webView.loadUrl(APP_URL);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_CHOOSER && fileCallback != null) {
-            Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
-            fileCallback.onReceiveValue(result);
+            Uri[] results = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<Uri> picked = new ArrayList<>();
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) {
+                        Uri uri = clip.getItemAt(i).getUri();
+                        if (uri != null) picked.add(uri);
+                    }
+                } else if (data.getData() != null) {
+                    picked.add(data.getData());
+                }
+                if (!picked.isEmpty()) results = picked.toArray(new Uri[0]);
+            }
+            fileCallback.onReceiveValue(results);
             fileCallback = null;
         }
     }
