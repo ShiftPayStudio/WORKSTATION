@@ -8,6 +8,7 @@ const BUCKET='workstation-attachments';
 const API=()=>String(window.WORKSTATION_ATTACHMENTS_API||document.querySelector('meta[name="workstation-attachments-api"]')?.content||SUPABASE_URL+'/functions/v1/workstation-attachments').replace(/\/$/,'');
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const MAX=25*1024*1024;
+const attachmentImageCache=new Map();
 const TYPES=new Set(['image/jpeg','image/png','image/webp','image/heic','application/pdf','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 const EXT_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',pdf:'application/pdf',txt:'text/plain',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 function mimeType(file){if(TYPES.has(file.type))return file.type;const ext=String(file.name||'').split('.').pop().toLowerCase();return EXT_TYPES[ext]||''}
@@ -49,16 +50,23 @@ export async function uploadAttachments(module,recordId,inputId){
  return uploaded;
 }
 export async function getAttachmentBlobUrl(item){
- const user=getAuth(getApp()).currentUser;
- if(!user)throw new Error('Sign in again to view this photo.');
- const token=await user.getIdToken();
- const response=await fetch(item.url,{headers:{authorization:'Bearer '+token}});
- if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Photo access failed.');}
- const data=await response.json();
- if(!data.signedUrl)throw new Error('Secure photo link was not returned.');
- const fileResponse=await fetch(data.signedUrl);
- if(!fileResponse.ok)throw new Error('Photo download failed.');
- return URL.createObjectURL(await fileResponse.blob());
+ const key=String(item?.url||'');
+ if(!key)throw new Error('Photo link is missing.');
+ if(attachmentImageCache.has(key))return attachmentImageCache.get(key);
+ const pending=(async()=>{
+  const user=getAuth(getApp()).currentUser;
+  if(!user)throw new Error('Sign in again to view this photo.');
+  const token=await user.getIdToken();
+  const response=await fetch(key,{headers:{authorization:'Bearer '+token}});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Photo access failed.');}
+  const data=await response.json();
+  if(!data.signedUrl)throw new Error('Secure photo link was not returned.');
+  const fileResponse=await fetch(data.signedUrl);
+  if(!fileResponse.ok)throw new Error('Photo download failed.');
+  return URL.createObjectURL(await fileResponse.blob());
+ })();
+ attachmentImageCache.set(key,pending);
+ try{return await pending}catch(error){attachmentImageCache.delete(key);throw error}
 }
 export function renderAttachmentLinks(items){
  if(!Array.isArray(items)||!items.length)return '';
