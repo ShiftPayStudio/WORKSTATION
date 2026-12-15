@@ -152,7 +152,7 @@
 </div><details class="plan-benefits workspace-benefits"><summary><span><b>Explore paid features</b><small>10 features for inventory and operations</small></span><span class="plan-toggle">＋</span></summary><div class="benefit-grid"><div class="benefit-item"><i>01</i><span><b>Team management</b><small>Manage more employees under one company workspace.</small></span></div><div class="benefit-item"><i>02</i><span><b>Role-based access</b><small>Assign Owner, User and Viewer permissions.</small></span></div><div class="benefit-item"><i>03</i><span><b>Activity &amp; audit history</b><small>Track who changed important inventory records.</small></span></div><div class="benefit-item"><i>04</i><span><b>Lost &amp; Damaged Equipment</b><small>Record missing or damaged items, last known location and responsible employee.</small></span></div><div class="benefit-item"><i>05</i><span><b>Purchase Requests</b><small>Employees request items; Owners or Managers approve or reject.</small></span></div><div class="benefit-item"><i>06</i><span><b>Equipment QR Code</b><small>Scan a unique code to open the linked master inventory record.</small></span></div><div class="benefit-item"><i>07</i><span><b>Return Reminders</b><small>Track equipment that has passed its return date.</small></span></div><div class="benefit-item"><i>08</i><span><b>Management Overview</b><small>See inventory counts, outstanding returns, damaged items, team activity and stock status.</small></span></div><div class="benefit-item"><i>09</i><span><b>Document Management</b><small>Keep calibration certificates, inspection reports, manuals and equipment photos together.</small></span></div><div class="benefit-item"><i>10</i><span><b>Smart Alerts</b><small>Highlight low stock, overdue returns, expiring documents and calibration due dates while the app is open.</small></span></div></div></details><h3 class="workspace-title" style="font-size:18px;margin-top:18px">Choose Your Plan</h3><p class="workspace-subtitle">Select a plan that fits your company and team size.</p><div class="plan-tier-grid"><div class="plan-tier"><span class="eyebrow">SMALL TEAMS</span><b>STARTER</b><strong>RM50 <small>/ month</small></strong><span class="plan-limit">Up to 5 users</span><span>For small teams and basic inventory operations.</span></div><div class="plan-tier"><span class="eyebrow">GROWING COMPANIES</span><b>BUSINESS</b><strong>RM200 <small>/ month</small></strong><span class="plan-limit">Up to 25 users</span><span>For growing companies and larger teams.</span></div><div class="plan-tier promo-tier"><span class="eyebrow">LIMITED LAUNCH OFFER</span><b>ENTERPRISE ANNUAL</b><div class="plan-price-row"><strong>RM500 <small>/ year</small></strong><span class="plan-old-price">RM1,000</span></div><span class="plan-limit">Up to 80 users</span><span class="plan-promo-note">50% introductory discount · First 100 customers only.</span><span>Renewal after the first year: RM1,000/year.</span></div></div><p class="plan-disclaimer">Payment and paid-plan activation are not enabled. Feature modules are in preview and require the latest Firestore rules plus end-to-end testing before production use. Only the Owner can arrange a future plan upgrade.</p></section></div></div><div class="modal" id="imageModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal-box"><h3 style="color:var(--gold2)">Equipment Photos</h3><div id="modalPhotos"></div><button class="btn" onclick="document.getElementById('imageModal').classList.remove('show')">Close</button></div></div>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,deleteUser} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,writeBatch,serverTimestamp,query,where,orderBy} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 const firebaseConfig={apiKey:"AIzaSyByckIp0pCJU7nOTXsUN8qcTWruSQLiH-U",authDomain:"workstation-43811.firebaseapp.com",projectId:"workstation-43811",storageBucket:"workstation-43811.firebasestorage.app",messagingSenderId:"355401270198",appId:"1:355401270198:web:d6f0f8757565f24d427717",measurementId:"G-MXQKNR8VLF"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
@@ -188,6 +188,13 @@ $('profileSave').onclick=async()=>{if(!activeMember())return;const btn=$('profil
 
 function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='homePage')refreshBasicQuota();if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList();if(id==='operationsHubPage')window.loadOperationsHub?.()}
 window.showPage=showPage;
+window.workstationHandleBack=()=>{
+ const modal=document.querySelector('.modal.show, .profile-modal.show');
+ if(modal){modal.classList.remove('show');return true}
+ const active=document.querySelector('.page.active');
+ if(active&& !['homePage','loginPage','sharedPage'].includes(active.id)){showPage('homePage');return true}
+ return false
+};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(v){if(!v)return '—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleDateString('en-GB')}
 function activeMember(){return !!currentUser&&!!role&&role!=='public'}
@@ -216,9 +223,11 @@ $('companyRegisterForm').onsubmit=async e=>{
   await setDoc(doc(db,'member_profiles',credential.user.uid),{company:companyName,phone,email:email.toLowerCase(),fullName:ownerName,updatedAt:serverTimestamp()},{merge:true});
   currentUser=credential.user;currentCompanyId=companyRef.id;currentCompanyName=companyName;currentCompanyPlan='basic';currentCompanySubscriptionStatus='trial';currentCompanySubscriptionEnd=null;role='owner';$('companyRegisterModal').classList.remove('show');$('rolePill').textContent='OWNER · '+companyName;$('logoutBtn').hidden=false;$('profileOpen').hidden=false;loadProfile();showPage('homePage');alert('Company workspace created. Welcome to WORKSTATION.');
  }catch(err){
-  if(credential?.user&&!companyRef){try{await signOut(auth)}catch{}}
+  if(credential?.user){if(!companyRef){try{await deleteUser(credential.user)}catch{}}try{await signOut(auth)}catch{}}
   $('companyRegisterError').hidden=false;
-  $('companyRegisterError').textContent=err.code==='auth/email-already-in-use'?'This email already has an account. Please sign in or use another email.':(err.code==='permission-denied'?'Company registration is blocked by Firestore Rules. The administrator must publish the latest firestore.rules file first.':err.message);
+  $('companyRegisterError').textContent=companyRef
+   ? 'Your company record was created but setup did not finish. Sign in again with the same email and password to resume setup. Details: '+err.message
+   : err.code==='auth/email-already-in-use'?'This email already has an account. Please sign in or use another email.':(err.code==='permission-denied'?'Company registration is blocked by Firestore Rules. The administrator must publish the latest firestore.rules file first.':err.message);
  }finally{registrationInProgress=false;btn.disabled=false}
 };
 $('loginForm').onsubmit=async e=>{e.preventDefault();$('loginError').hidden=true;$('loginBtn').disabled=true;try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}catch(err){$('loginError').hidden=false;$('loginError').textContent=err.code==='auth/invalid-credential'?'Email atau password tidak betul.':err.message}finally{$('loginBtn').disabled=false}};
@@ -242,8 +251,26 @@ onAuthStateChanged(auth,async user=>{
   }
   else{
    const accountSnap=await getDoc(doc(db,'accounts',user.uid));
-   if(accountSnap.exists()&&accountSnap.data().active===true){
-    const account=accountSnap.data();currentCompanyId=account.companyId||null;
+   let account=accountSnap.exists()?accountSnap.data():null;
+   // Recover company Owner registration if Auth/company creation succeeded but
+   // a later Firestore write failed before the account document was saved.
+   if(!account){
+    const owned=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
+    if(owned.size>1)throw new Error('More than one company is linked to this account. Contact support before continuing.');
+    if(owned.size===1){
+     const companySnap=owned.docs[0],companyData=companySnap.data(),memberRef=doc(db,'companies',companySnap.id,'members',user.uid),memberSnap=await getDoc(memberRef);
+     if(!memberSnap.exists()){
+      await setDoc(memberRef,{uid:user.uid,email:user.email||'',name:companyData.ownerName||user.displayName||'Company Owner',phone:companyData.phone||'',role:'owner',active:true,createdAt:serverTimestamp()});
+     }else if(memberSnap.data().uid!==user.uid||memberSnap.data().role!=='owner'||memberSnap.data().active!==true){
+      throw new Error('Company Owner membership needs administrator review. No access was changed.');
+     }
+     account={uid:user.uid,companyId:companySnap.id,role:'owner',active:true,createdAt:serverTimestamp()};
+     await setDoc(doc(db,'accounts',user.uid),account);
+     await setDoc(doc(db,'member_profiles',user.uid),{company:companyData.name||'',phone:companyData.phone||'',email:user.email||'',fullName:companyData.ownerName||''},{merge:true});
+    }
+   }
+   if(account&&account.active===true){
+    currentCompanyId=account.companyId||null;
     if(currentCompanyId){
      const memberSnap=await getDoc(doc(db,'companies',currentCompanyId,'members',user.uid));
      if(memberSnap.exists()&&memberSnap.data().active===true){role=memberSnap.data().role;const companySnap=await getDoc(doc(db,'companies',currentCompanyId));if(companySnap.exists()){const companyData=companySnap.data();currentCompanyName=companyData.name||'';currentCompanyPlan=companyData.plan||'basic';currentCompanySubscriptionStatus=companyData.subscriptionStatus||'inactive';currentCompanySubscriptionEnd=companyData.subscriptionEndsAt||companyData.currentPeriodEnd||companyData.expiresAt||null}}
@@ -395,7 +422,7 @@ function openPhotos(photos){$('modalPhotos').innerHTML='';(photos||[]).forEach(s
 function localDateTime(value){if(!value)return '';const d=value?.toDate?value.toDate():new Date(value);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function editRecord(r){editingId=r.id;oldPhotos=[...(r.photos||[])];selectedFiles=[];$('borrowDate').value=r.borrowDate||'';$('borrower').value=r.borrower||'';$('expectedReturnDate').value=r.expectedReturnDate||'';$('returnStatus').value=(r.returnStatus==='returned'||r.returnedAt)?'returned':'not_returned';$('returnDateTime').value=r.returnDateTime||localDateTime(r.returnedAt);$('returnedByName').value=r.returnedByName||'';syncReturnFields(false);$('deliveryDate').value=r.deliveryDate||'';$('sender').value=r.sender||'';$('toolsList').innerHTML='';(r.tools||[]).forEach(addTool);if(!r.tools?.length)addTool();$('photos').value='';renderPreviews();$('saveBtn').textContent='Update Record';showPage('movementPage')}
 async function removeRecord(id){if(role!=='owner'||!confirm('Delete this record permanently?'))return;try{await deleteDoc(companyDoc('equipment_records',id));await window.workstationLogActivity?.('movement_deleted','Deleted equipment movement record',{recordId:id});await loadRecords()}catch(err){alert('Delete gagal: '+err.message)}}
-$('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(companyCollection('shared_views'));const batch=writeBatch(db);batch.set(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(const r of records){batch.set(shareRecordDoc(shareRef.id,r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||'',returnStatus:r.returnStatus||((r.returnedAt)?'returned':'not_returned'),returnDateTime:r.returnDateTime||'',returnedByName:r.returnedByName||''})}await batch.commit();const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
+$('shareAll').onclick=async()=>{if(!activeMember()||!records.length)return alert('Tiada rekod untuk dikongsi.');const btn=$('shareAll');btn.disabled=true;try{const shareRef=doc(companyCollection('shared_views'));await setDoc(shareRef,{public:true,createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:records.length});for(let i=0;i<records.length;i+=400){const batch=writeBatch(db);records.slice(i,i+400).forEach(r=>batch.set(shareRecordDoc(shareRef.id,r.id),{borrowDate:r.borrowDate||'',borrower:r.borrower||'',photos:r.photos||[],tools:r.tools||[],deliveryDate:r.deliveryDate||'',sender:r.sender||'',returnStatus:r.returnStatus||((r.returnedAt)?'returned':'not_returned'),returnDateTime:r.returnDateTime||'',returnedByName:r.returnedByName||''}));await batch.commit()}const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;$('shareResult').hidden=false;$('shareResult').innerHTML='Share link generated. <a href="'+link+'" target="_blank" style="color:#f0d68c">Open read-only link</a> <button class="btn" id="copyShare">Copy link</button>'; $('copyShare').onclick=async()=>{await navigator.clipboard.writeText(link);alert('Link copied.')};}catch(err){alert('Share gagal: '+err.message+' Jika rekod terlalu banyak/gambar besar, kongsi batch lebih kecil atau kurangkan saiz foto.')}finally{btn.disabled=false}};
 
 let assetRows=[],assetEditing={tools:null,measurement:null,special:null},assetOldPhotos={tools:[],measurement:[],special:[]};
 function openAssetForm(type,id=null){
@@ -445,7 +472,7 @@ function dateValue(value){
 function isDeveloperAccount(){return !!currentUser&&currentUser.uid===OWNER_UID}
 function isPaidCompanyActive(){
  if(!currentCompanyId||currentCompanySubscriptionStatus!=='active')return false;
- if(!['professional','enterprise','premium'].includes(String(currentCompanyPlan||'').toLowerCase()))return false;
+ if(!['starter','business','enterprise','professional','premium'].includes(String(currentCompanyPlan||'').toLowerCase()))return false;
  const expiry=dateValue(currentCompanySubscriptionEnd);
  return !!expiry&&expiry.getTime()>Date.now();
 }
@@ -615,10 +642,9 @@ async function shareSpecialTools(){
  if(!list.length)return alert('Tiada rekod Special Tools untuk dikongsi.');
  const btn=$('shareSpecialTools');btn.disabled=true;
  try{
-  const ref=doc(companyCollection('shared_views')),batch=writeBatch(db);
-  batch.set(ref,{public:true,kind:'asset-list',assetType:'special',title:'SPECIAL TOOLS MASTER LIST',createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:list.length});
-  for(const r of list)batch.set(shareRecordDoc(ref.id,r.id,currentCompanyId),{type:'special',name:r.name||'',serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',photos:r.photos||[]});
-  await batch.commit();
+  const ref=doc(companyCollection('shared_views'));
+  await setDoc(ref,{public:true,kind:'asset-list',assetType:'special',title:'SPECIAL TOOLS MASTER LIST',createdAt:serverTimestamp(),createdBy:currentUser.uid,recordCount:list.length});
+  for(let i=0;i<list.length;i+=400){const batch=writeBatch(db);list.slice(i,i+400).forEach(r=>batch.set(shareRecordDoc(ref.id,r.id,currentCompanyId),{type:'special',name:r.name||'',serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',photos:r.photos||[]}));await batch.commit()}
   const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+ref.id;
   try{await navigator.clipboard.writeText(link);alert('Pautan Special Tools berjaya dibuat dan disalin.\n\n'+link)}catch{prompt('Salin pautan ini:',link)}
  }catch(err){alert('Share gagal: '+err.message)}finally{btn.disabled=false}

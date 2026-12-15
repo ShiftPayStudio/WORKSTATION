@@ -100,8 +100,20 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (webView == null) {
+            super.onBackPressed();
+            return;
+        }
+        if (webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+        webView.evaluateJavascript(
+            "(function(){return window.workstationHandleBack ? window.workstationHandleBack() === true : false;})()",
+            handled -> {
+                if (!"true".equals(handled)) MainActivity.super.onBackPressed();
+            }
+        );
     }
 
     @Override protected void onDestroy() {

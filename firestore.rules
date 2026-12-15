@@ -23,15 +23,26 @@ service cloud.firestore {
         get(/databases/$(database)/documents/companies/$(companyId)/members/$(request.auth.uid)).data.role == "owner";
     }
     match /companies/{companyId} {
-      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.ownerEmail == request.auth.token.email &&
+        request.resource.data.plan == "trial" &&
+        request.resource.data.subscriptionStatus == "trial" &&
+        !request.resource.data.keys().hasAny(["subscriptionEndsAt", "currentPeriodEnd", "expiresAt"]);
       allow get: if isCompanyMember(companyId) || (signedIn() && resource.data.ownerUid == request.auth.uid);
-      allow list: if isOwner();
-      allow update: if isCompanyOwner(companyId) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow list: if isOwner() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      // Company owners can edit profile details only. Billing entitlements
+      // are server-managed and cannot be self-upgraded through Firestore.
+      allow update: if isCompanyOwner(companyId) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "name", "ownerName", "phone", "updatedAt"
+        ]);
       allow delete: if false;
 
       match /invitations/{inviteId} {
         allow get: if isCompanyOwner(companyId) ||
-          (signedIn() && emailId == request.auth.token.email);
+          (signedIn() && resource.data.email == request.auth.token.email);
         allow list: if isCompanyOwner(companyId);
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.status == "pending" &&
@@ -49,8 +60,10 @@ service cloud.firestore {
       }
 
       match /blocked_emails/{emailId} {
+        // The document ID is the normalized email. Comparing the path variable
+        // also permits a signed-in invitee to check a non-existent block record.
         allow get: if isCompanyOwner(companyId) ||
-          (signedIn() && resource.data.email == request.auth.token.email);
+          (signedIn() && emailId == request.auth.token.email);
         allow list: if isCompanyOwner(companyId);
         allow create: if isCompanyOwner(companyId) &&
           request.resource.data.email == emailId &&
@@ -61,7 +74,14 @@ service cloud.firestore {
 
       match /members/{userId} {
         allow get, list: if signedIn() && (request.auth.uid == userId || isCompanyOwner(companyId));
-        allow create: if signedIn() && (
+        // Allow the authenticated creator named on the company document to
+        // establish the first Owner membership during company registration.
+        allow create: if signedIn() && request.resource.data.uid == userId && (
+          (request.auth.uid == userId &&
+           request.resource.data.uid == request.auth.uid &&
+           request.resource.data.role == "owner" &&
+           request.resource.data.active == true &&
+           get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid) ||
           (isOwner() && request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
            request.resource.data.role == "owner" &&
            request.auth.token.email == "haiqalmubin27@gmail.com" &&
@@ -79,7 +99,21 @@ service cloud.firestore {
            !exists(/databases/$(database)/documents/companies/$(companyId)/blocked_emails/$(request.auth.token.email)) &&
            get(/databases/$(database)/documents/companies/$(companyId)/invitations/$(request.resource.data.invitationId)).data.role == request.resource.data.role)
         );
-        allow update: if isCompanyOwner(companyId) && request.resource.data.uid == resource.data.uid;
+        allow update: if isCompanyOwner(companyId) &&
+          request.resource.data.uid == resource.data.uid &&
+          (
+            (userId != request.auth.uid &&
+             request.resource.data.role in ["staff", "viewer"] &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "role", "active", "blocked", "removed", "removedAt", "removedBy",
+               "restoredAt", "updatedAt", "updatedBy"
+             ])) ||
+            (userId == request.auth.uid && isOwner() &&
+             request.resource.data.role == "owner" &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "email", "name", "active", "createdAt"
+             ]))
+          );
         allow delete: if isCompanyOwner(companyId) && userId != request.auth.uid;
       }
 
@@ -110,11 +144,13 @@ service cloud.firestore {
           (isCompanyMember(companyId) &&
            resource.data.assigneeUid == request.auth.uid &&
            request.resource.data.status == "completed" &&
+           request.resource.data.completedBy == request.auth.uid &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "completedBy", "completedAt", "updatedAt"]));
         allow delete: if isCompanyOwner(companyId);
       }
       match /activity_logs/{logId} {
-        allow read, create: if isCompanyMember(companyId);
+        allow read: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.actorUid == request.auth.uid;
         allow update, delete: if false;
       }
       match /shared_views/{shareId} {
@@ -124,7 +160,8 @@ service cloud.firestore {
         allow update, delete: if isCompanyOwner(companyId);
         match /records/{recordId} {
           allow get, list: if get(/databases/$(database)/documents/companies/$(companyId)/shared_views/$(shareId)).data.public == true;
-          allow create, update: if isCompanyMember(companyId);
+          allow create: if isCompanyMember(companyId);
+          allow update: if false;
           allow delete: if isCompanyOwner(companyId);
         }
       }
@@ -135,18 +172,25 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == userId &&
         request.resource.data.uid == request.auth.uid &&
         ((isOwner() && request.resource.data.role == "owner") ||
-         (isCompanyMember(request.resource.data.companyId) &&
-          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]));
-      allow update: if (signedIn() && request.auth.uid == userId &&
-        request.resource.data.uid == request.auth.uid &&
-        ((isOwner() && request.resource.data.role == "owner") ||
-         (isCompanyMember(request.resource.data.companyId) &&
-          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role in ["owner", "staff", "viewer"]))) ||
+         (request.resource.data.companyId is string &&
+          isCompanyMember(request.resource.data.companyId) &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.uid == request.auth.uid &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.active == true &&
+          get(/databases/$(database)/documents/companies/$(request.resource.data.companyId)/members/$(request.auth.uid)).data.role == request.resource.data.role &&
+          request.resource.data.active == true));
+      // Members cannot edit their own account role or company assignment.
+      // The designated developer may maintain the developer account; company
+      // owners may only toggle an existing member's active state.
+      allow update: if (isOwner() && request.auth.uid == userId &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.role == "owner") ||
         (signedIn() && resource.data.companyId is string &&
          isCompanyOwner(resource.data.companyId) &&
          request.resource.data.uid == resource.data.uid &&
          request.resource.data.companyId == resource.data.companyId &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["active", "updatedAt"]));
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["active", "updatedAt"]) &&
+         request.resource.data.active is bool);
       allow delete: if false;
     }
     match /member_profiles/{userId} {
@@ -189,7 +233,9 @@ service cloud.firestore {
 
       match /records/{recordId} {
         allow get, list: if get(/databases/$(database)/documents/shared_views/$(id)).data.public == true;
-        allow create, update, delete: if activeMember();
+        allow create: if activeMember();
+        allow update: if false;
+        allow delete: if isOwner();
       }
     }
     match /tool_measurement/{id} {
@@ -209,11 +255,13 @@ service cloud.firestore {
       allow update: if signedIn() && (isOwner() ||
         (resource.data.assigneeUid == request.auth.uid &&
          request.resource.data.status == "completed" &&
+         request.resource.data.completedBy == request.auth.uid &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "completedBy", "completedAt", "updatedAt"])));
       allow delete: if isOwner();
     }
     match /activity_logs/{id} {
-      allow read, create: if activeMember();
+      allow read: if activeMember();
+      allow create: if activeMember() && request.resource.data.actorUid == request.auth.uid;
       allow update, delete: if false;
     }
   }
