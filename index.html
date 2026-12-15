@@ -373,7 +373,6 @@ function renderRecords(){
   const tr=document.createElement('tr');
   const photo=r.photos?.[0];
   const isReturned=r.returnStatus==='returned';
-  const senderRow=isReturned?'<div class="movement-detail"><span>DATE, SENDER</span><b>'+fmt(r.deliveryDate)+' @ '+esc(r.sender)+'</b></div>':'';
   const returnedDetails=isReturned&&r.returnDateTime?' · '+esc(fmt(r.returnDateTime)):'';
   const receivedBy=isReturned&&r.returnedByName?'<small class="muted">Received back by '+esc(r.returnedByName)+'</small>':'';
   tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div>'+senderRow+'<div class="movement-detail"><span>RETURN STATUS</span><b>'+(isReturned?'RETURNED'+returnedDetails:'NOT RETURNED')+'</b>'+receivedBy+'</div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';
