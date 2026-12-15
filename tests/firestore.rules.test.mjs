@@ -134,6 +134,20 @@ test("invitee can accept a valid invitation and create a matching account", asyn
   }));
 });
 
+test("published company share snapshots cannot be edited after creation", async () => {
+  const staff = env.authenticatedContext("staff-user").firestore();
+  await assertSucceeds(setDoc(doc(staff, "companies/acme/shared_views/share-1"), {
+    public: true,
+    title: "Read-only snapshot"
+  }));
+  await assertSucceeds(setDoc(doc(staff, "companies/acme/shared_views/share-1/records/asset-1"), {
+    name: "Pump"
+  }));
+  await assertFails(updateDoc(doc(staff, "companies/acme/shared_views/share-1/records/asset-1"), {
+    name: "Tampered"
+  }));
+});
+
 test("company members cannot delete activity logs", async () => {
   const owner = env.authenticatedContext("company-owner").firestore();
   const staff = env.authenticatedContext("staff-user").firestore();
