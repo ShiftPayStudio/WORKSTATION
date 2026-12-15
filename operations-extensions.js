@@ -1,6 +1,6 @@
 import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const app=getApp(),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const OWNER='teACHgF4LPWK3L3pV11dkDDtbkf1';
@@ -9,7 +9,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const owner=()=>ctx.role==='owner';
 const path=(name)=>ctx.companyId?collection(db,'companies',ctx.companyId,name):collection(db,name);
 const documentPath=(name,id)=>ctx.companyId?doc(db,'companies',ctx.companyId,name,id):doc(db,name,id);
-const dateNow=()=>new Date().toISOString().slice(0,10);
+const dateNow=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const fmt=v=>v?.toDate?v.toDate().toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}):v?String(v):'—';
 async function read(name){
  const snap=await getDocs(path(name));
@@ -22,7 +22,7 @@ async function read(name){
  return companyRows;
 }
 async function writeLog(type,description){try{await addDoc(path('activity_logs'),{type,description,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp()})}catch(e){console.warn(e)}}
-function content(html){const el=$('operationsHubContent');if(el)el.innerHTML=html}
+function content(html){const el=$('operationsHubContent');if(el){const warning=cache.errors?.length?'<div class="notice">Some records could not be loaded due to access or network errors: '+esc(cache.errors.map(x=>x.name+': '+x.message).join(' · '))+'</div>':'';el.innerHTML=warning+html}}
 function stat(label,value){return '<div class="stat"><span class="muted">'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
 function assets(){return [
  ...(cache.tool_measurement||[]).map(r=>({...r,_col:'tool_measurement',_label:(r.type==='measurement'?'Measurement · ':'Tool · ')+(r.name||r.id)})),
@@ -33,8 +33,8 @@ function assets(){return [
 let cache={};
 async function load(){
  const names=['tool_measurement','consumables','oil_register','equipment_records','inspection_records','maintenance_records','stocktake_sessions','task_assignments','equipment_documents','lost_damaged'];
- const vals=await Promise.all(names.map(async n=>[n,await read(n).catch(()=>[])]));
- cache=Object.fromEntries(vals);
+ const vals=await Promise.all(names.map(async n=>{try{return [n,await read(n),null]}catch(e){return [n,[],{name:n,message:e.message}]}}));
+ cache=Object.fromEntries(vals.map(([n,v])=>[n,v]));cache.errors=vals.filter(x=>x[2]).map(x=>x[2]);
 }
 function assetField(id){return '<div class="field"><label>LINK TO EXISTING INVENTORY ITEM</label><select id="'+id+'" required style="width:100%"><option value="">Choose existing asset…</option>'+assets().map(a=>'<option value="'+esc(a._col+'~'+a.id+'~'+(a._source||'company'))+'">'+esc(a._label)+'</option>').join('')+'</select><small class="hint">Linked to the existing record. No duplicate item is created.</small></div>'}
 function assetLabel(ref){const [c,id,source]=String(ref||'').split('~');const a=assets().find(x=>x._col===c&&x.id===id&&(!source||x._source===source));return a?a._label:'Linked asset'}
