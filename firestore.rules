@@ -147,7 +147,8 @@ service cloud.firestore {
         allow update, delete: if isCompanyOwner(companyId);
         match /records/{recordId} {
           allow get, list: if get(/databases/$(database)/documents/companies/$(companyId)/shared_views/$(shareId)).data.public == true;
-          allow create, update: if isCompanyMember(companyId);
+          allow create: if isCompanyMember(companyId);
+          allow update: if false;
           allow delete: if isCompanyOwner(companyId);
         }
       }
@@ -219,7 +220,8 @@ service cloud.firestore {
 
       match /records/{recordId} {
         allow get, list: if get(/databases/$(database)/documents/shared_views/$(id)).data.public == true;
-        allow create, update: if activeMember();
+        allow create: if activeMember();
+        allow update: if false;
         allow delete: if isOwner();
       }
     }
