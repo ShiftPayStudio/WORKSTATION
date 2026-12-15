@@ -13,7 +13,7 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status, headers: { "content-type": "application/json; charset=utf-8",
-      "cache-control": "no-store", "access-control-allow-origin": "*" }
+      "cache-control": "no-store", "access-control-allow-origin": "https://shiftpaystudio.github.io" }
   });
 }
 function decodeBase64Url(value) {
@@ -78,7 +78,7 @@ function keyFor(companyId, module, recordId, fileId) {
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
-      "access-control-allow-origin": "*",
+      "access-control-allow-origin": "https://shiftpaystudio.github.io",
       "access-control-allow-methods": "GET,POST,OPTIONS",
       "access-control-allow-headers": "authorization,content-type,x-file-name,x-file-type",
       "access-control-max-age": "86400"
@@ -93,12 +93,13 @@ export default {
         if (!ALLOWED_MODULES.has(module) || !validSegment(recordId)) return json({ error: "Invalid module or record ID." }, 400);
         const contentType = (request.headers.get("x-file-type") || "application/octet-stream").split(";")[0].toLowerCase();
         const fileName = safeFilename(decodeURIComponent(request.headers.get("x-file-name") || "attachment"));
-        const size = Number(request.headers.get("content-length") || 0);
         if (!ALLOWED_TYPES.has(contentType)) return json({ error: "File type is not allowed." }, 415);
+        const body = await request.arrayBuffer();
+        const size = body.byteLength;
         if (!size || size > MAX_FILE_BYTES) return json({ error: "Each file must be between 1 byte and 25 MB." }, 413);
         const fileId = crypto.randomUUID();
         const key = keyFor(user.companyId, module, recordId, fileId);
-        await env.ATTACHMENTS.put(key, request.body, {
+        await env.ATTACHMENTS.put(key, body, {
           httpMetadata: { contentType, cacheControl: "private, no-store" },
           customMetadata: { companyId: user.companyId, ownerUid: user.uid, module, recordId, fileId, fileName, size: String(size) }
         });
@@ -116,7 +117,7 @@ export default {
         headers.set("content-disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(object.customMetadata?.fileName || "attachment"));
         headers.set("cache-control", "private, no-store");
         headers.set("x-content-type-options", "nosniff");
-        headers.set("access-control-allow-origin", "*");
+        headers.set("access-control-allow-origin", "https://shiftpaystudio.github.io");
         return new Response(object.body, { headers });
       }
       return json({ error: "Not found." }, 404);
