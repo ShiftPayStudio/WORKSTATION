@@ -29,6 +29,7 @@ before(async () => {
       });
     }
     await setDoc(doc(db, "companies/acme/equipment_records/asset-1"), { name: "Pump", quantity: 1 });
+    await setDoc(doc(db, "companies/acme/task_assignments/task-1"), { title: "Inspect pump", assigneeUid: "staff-user", status: "pending" });
     await setDoc(doc(db, "accounts/staff-user"), {
       uid: "staff-user", companyId: "acme", role: "staff", active: true
     });
@@ -63,6 +64,13 @@ test("new company creator can create the initial Owner membership", async () => 
     role: "owner",
     active: true
   }));
+});
+
+test("company owners cannot self-upgrade billing entitlements", async () => {
+  const owner = env.authenticatedContext("company-owner").firestore();
+  await assertSucceeds(updateDoc(doc(owner, "companies/acme"), { name: "Acme Updated" }));
+  await assertFails(updateDoc(doc(owner, "companies/acme"), { plan: "enterprise", subscriptionStatus: "active" }));
+  await assertFails(updateDoc(doc(owner, "companies/acme"), { subscriptionEndsAt: Timestamp.fromDate(new Date("2099-01-01")) }));
 });
 
 test("company members can read and create inventory records", async () => {
@@ -167,6 +175,23 @@ test("activity log creation must identify the authenticated actor", async () => 
   await assertFails(setDoc(doc(staff, "companies/acme/activity_logs/forged-log"), {
     actorUid: "company-owner",
     description: "Forged actor"
+  }));
+});
+
+test("assignees can complete only their own task identity", async () => {
+  const staff = env.authenticatedContext("staff-user").firestore();
+  await assertSucceeds(updateDoc(doc(staff, "companies/acme/task_assignments/task-1"), {
+    status: "completed",
+    completedBy: "staff-user",
+    completedAt: Timestamp.now()
+  }));
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), "companies/acme/task_assignments/task-1"), { status: "pending" });
+  });
+  await assertFails(updateDoc(doc(staff, "companies/acme/task_assignments/task-1"), {
+    status: "completed",
+    completedBy: "company-owner",
+    completedAt: Timestamp.now()
   }));
 });
 
