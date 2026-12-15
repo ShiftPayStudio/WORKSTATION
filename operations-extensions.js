@@ -11,7 +11,16 @@ const path=(name)=>ctx.companyId?collection(db,'companies',ctx.companyId,name):c
 const documentPath=(name,id)=>ctx.companyId?doc(db,'companies',ctx.companyId,name,id):doc(db,name,id);
 const dateNow=()=>new Date().toISOString().slice(0,10);
 const fmt=v=>v?.toDate?v.toDate().toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}):v?String(v):'—';
-async function read(name){const snap=await getDocs(path(name));return snap.docs.map(d=>({id:d.id,...d.data()}))}
+async function read(name){
+ const snap=await getDocs(path(name));
+ const companyRows=snap.docs.map(d=>({id:d.id,...d.data(),_source:ctx.companyId?'company':'root'}));
+ const rootInventory=['tool_measurement','consumables','oil_register','equipment_records'];
+ if(ctx.companyId&&ctx.user?.uid===OWNER&&rootInventory.includes(name)){
+  const root=await getDocs(collection(db,name));
+  return [...root.docs.map(d=>({id:d.id,...d.data(),_source:'root'})),...companyRows];
+ }
+ return companyRows;
+}
 async function writeLog(type,description){try{await addDoc(path('activity_logs'),{type,description,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp()})}catch(e){console.warn(e)}}
 function content(html){const el=$('operationsHubContent');if(el)el.innerHTML=html}
 function stat(label,value){return '<div class="stat"><span class="muted">'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
@@ -27,8 +36,8 @@ async function load(){
  const vals=await Promise.all(names.map(async n=>[n,await read(n).catch(()=>[])]));
  cache=Object.fromEntries(vals);
 }
-function assetField(id){return '<div class="field"><label>LINK TO EXISTING INVENTORY ITEM</label><select id="'+id+'" required style="width:100%"><option value="">Choose existing asset…</option>'+assets().map(a=>'<option value="'+esc(a._col+'~'+a.id)+'">'+esc(a._label)+'</option>').join('')+'</select><small class="hint">Linked to the existing record. No duplicate item is created.</small></div>'}
-function assetLabel(ref){const [c,id]=String(ref||'').split('~');return assets().find(a=>a._col===c&&a.id===id)?assets().find(a=>a._col===c&&a.id===id)._label:'Linked asset'}
+function assetField(id){return '<div class="field"><label>LINK TO EXISTING INVENTORY ITEM</label><select id="'+id+'" required style="width:100%"><option value="">Choose existing asset…</option>'+assets().map(a=>'<option value="'+esc(a._col+'~'+a.id+'~'+(a._source||'company'))+'">'+esc(a._label)+'</option>').join('')+'</select><small class="hint">Linked to the existing record. No duplicate item is created.</small></div>'}
+function assetLabel(ref){const [c,id,source]=String(ref||'').split('~');const a=assets().find(x=>x._col===c&&x.id===id&&(!source||x._source===source));return a?a._label:'Linked asset'}
 function tab(id,label){const b=document.createElement('button');b.className='btn';b.type='button';b.dataset.opsTab=id;b.textContent=label;const alerts=document.querySelector('[data-ops-tab="alerts"]');if(alerts?.parentNode)alerts.parentNode.insertBefore(b,alerts);else $('operationsTabs')?.append(b)}
 async function renderInspection(){
  const list=(cache.inspection_records||[]).slice().sort((a,b)=>String(b.inspectionDate||'').localeCompare(String(a.inspectionDate||'')));
@@ -43,7 +52,7 @@ async function renderMaintenance(){
 async function renderStocktake(){
  const sessions=(cache.stocktake_sessions||[]).slice().sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)),s=sessions[0],items=s?.items||[];
  content('<div class="panel"><h3>STOCK TAKE & PHYSICAL VERIFICATION</h3><p class="hint">Creates a snapshot of inventory and compares it with the physical count. It never edits or deletes the original stock records.</p><form id="extStocktake"><div class="field"><label>STOCK TAKE NAME</label><input id="extStockTitle" required placeholder="e.g. December site verification"></div><button class="btn primary" style="margin-top:10px">Create Stock Take</button></form></div>'+(s?'<div class="panel"><h3>'+esc(s.title)+'</h3><p class="hint">'+esc(fmt(s.createdAt))+' · '+items.length+' inventory lines</p><div class="stats" style="flex-wrap:wrap">'+stat('FOUND',items.filter(x=>x.status==='found').length)+stat('MISSING',items.filter(x=>x.status==='missing').length)+stat('DAMAGED',items.filter(x=>x.status==='damaged').length)+stat('UNCHECKED',items.filter(x=>x.status==='unchecked').length)+'</div>'+(items.map((x,i)=>'<div class="movement-detail"><span>'+esc(String(x.status).toUpperCase())+'</span><b>'+esc(x.label)+'</b><div class="row" style="margin-top:7px"><button class="btn" data-ext-stock="'+i+'" data-state="found">Found</button><button class="btn" data-ext-stock="'+i+'" data-state="missing">Missing</button><button class="btn" data-ext-stock="'+i+'" data-state="damaged">Damaged</button><button class="btn" data-ext-stock="'+i+'" data-state="unchecked">Reset</button></div></div>').join('')||'<p class="hint">No items were available at the time of this stock take.</p>')+'</div>':'<div class="panel"><p class="hint">No stock take created yet.</p></div>')+'<div class="panel"><h3>PREVIOUS STOCK TAKES</h3>'+(sessions.length>1?sessions.slice(1).map(x=>'<div class="movement-detail"><b>'+esc(x.title)+'</b><small class="hint">'+esc(fmt(x.createdAt))+' · '+(x.items||[]).length+' lines</small></div>').join(''):'<p class="hint">No previous sessions.</p>')+'</div>');
- $('extStocktake').onsubmit=async e=>{e.preventDefault();const list=assets().map(a=>({assetRef:a._col+'~'+a.id,label:a._label,status:'unchecked'}));if(!list.length)return alert('No inventory records found.');try{await addDoc(path('stocktake_sessions'),{title:$('extStockTitle').value.trim(),items:list,createdBy:ctx.user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});await writeLog('stocktake_created','Stock take created');await load();renderStocktake()}catch(err){alert('Create failed: '+err.message)}};
+ $('extStocktake').onsubmit=async e=>{e.preventDefault();const list=assets().map(a=>({assetRef:a._col+'~'+a.id+'~'+(a._source||'company'),label:a._label,status:'unchecked'}));if(!list.length)return alert('No inventory records found.');try{await addDoc(path('stocktake_sessions'),{title:$('extStockTitle').value.trim(),items:list,createdBy:ctx.user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});await writeLog('stocktake_created','Stock take created');await load();renderStocktake()}catch(err){alert('Create failed: '+err.message)}};
 }
 async function renderTasks(){
  const list=(cache.task_assignments||[]).slice().sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)),members=owner()?await read('members').catch(()=>[]):[];
