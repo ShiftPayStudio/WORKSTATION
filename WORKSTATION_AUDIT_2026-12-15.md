@@ -12,8 +12,12 @@
 This is a source-level review, not a production end-to-end test. No live Firestore records were read or changed.
 
 ## Safe fixes prepared on this audit branch
-1. Invitation lookup rule now checks the invitation document's `resource.data.email` against the signed-in user's email. The previous expression referenced an undefined `emailId` wildcard in the invitation path.
-2. Root-level shared-view snapshot records now allow deletion only by the designated Owner, not every active member.
+1. Invitation lookup now checks the invitation document's stored email against the signed-in user's email. The previous expression referenced an undefined `emailId` wildcard in the invitation path.
+2. Blocked-email lookup now compares the normalized email document ID with the authenticated email. This allows invitees to check a non-existent block document without a failed rules evaluation.
+3. Account creation now requires the account role and active state to match the already-created company membership. Ordinary members can no longer edit their own account role or company assignment; company owners can only toggle a member's active state.
+4. Legacy root shared-view snapshot records restrict deletion to the designated legacy Owner.
+5. Removed unused Android CAMERA permission and camera hardware declaration. Gallery file selection remains supported by the Android WebView file picker.
+6. Removed the QR camera scanner from Operations Hub while retaining QR generation, download and print.
 
 These changes are on `audit/security-hardening-dec-2026` only. They have not been merged to `main`, published to Firebase, or deployed.
 
@@ -22,7 +26,7 @@ These changes are on `audit/security-hardening-dec-2026` only. They have not bee
 - **Cloudflare payment Worker is not in this repository and its currently reported deployed code is only a Hello World response.** Do not point any payment callback at it until real code is implemented and tested.
 - **No provider credentials are available for WORKSTATION.** Do not reuse ShiftPay credentials. Do not put payment secrets in frontend code or GitHub.
 - **Firebase Spark constraint:** do not enable Blaze or Cloud billing without explicit Owner approval. Keep payment verification on a separately secured Worker if the selected gateway supports it.
-- **Android camera permission flow is incomplete.** MainActivity handles file selection but does not override WebChromeClient.onPermissionRequest for web getUserMedia camera access. The manifest's CAMERA permission alone does not grant WebView camera access. File-picker camera intent support also needs device testing.
+- **Android gallery picker still needs device testing.** The QR scanner and Android CAMERA declarations are removed. MainActivity retains image file selection through ACTION_GET_CONTENT; verify gallery selection on the target Android device.
 - **Firestore rules publication is unverified.** The repository contains rules for company-scoped data and legacy root-level collections. Publish only after reviewing the proposed branch and validating rules in the Firebase Rules Playground; do not replace live rules blindly.
 - **Legacy root-level data rules and company-scoped rules coexist.** Verify which collections and paths are actually used before removing any legacy path.
 - **Release workflow builds and signs an APK on pushes to main.** It requires the configured keystore and password secrets. The most recently confirmed historical successful run in the available context is run 49459440068; this does not prove the current branch or latest main state is deployed.
@@ -44,7 +48,7 @@ These changes are on `audit/security-hardening-dec-2026` only. They have not bee
 
 ## Next validation sequence
 1. Confirm the audit branch changes with the Owner before merging.
-2. Validate Firestore rules in a test project or Rules Playground, then publish the reviewed rules from Firebase Console.
+2. Validate Firestore rules in a test project or Rules Playground, including invitation join, blocked-email lookup, account creation, member removal/restore, and Owner/User/Viewer delete permissions. Then publish the reviewed rules from Firebase Console.
 3. Test Owner, User and Viewer accounts against both company-scoped and legacy paths.
 4. Implement and test Android WebView camera permission and file picker; rebuild signed APK only after device validation.
 5. Confirm gateway eligibility, API/webhook docs, settlement, fees and subscription support with M1Pay.
