@@ -137,7 +137,8 @@ service cloud.firestore {
         allow delete: if isCompanyOwner(companyId);
       }
       match /activity_logs/{logId} {
-        allow read, create: if isCompanyMember(companyId);
+        allow read: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.actorUid == request.auth.uid;
         allow update, delete: if false;
       }
       match /shared_views/{shareId} {
@@ -246,7 +247,8 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
     match /activity_logs/{id} {
-      allow read, create: if activeMember();
+      allow read: if activeMember();
+      allow create: if activeMember() && request.resource.data.actorUid == request.auth.uid;
       allow update, delete: if false;
     }
   }
