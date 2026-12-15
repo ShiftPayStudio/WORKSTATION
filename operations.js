@@ -12,7 +12,7 @@ const stamp=v=>v?.toDate?v.toDate():v?new Date(v):null;
 const fmtDate=v=>{const d=stamp(v);return d&&!isNaN(d)?d.toLocaleString('en-MY',{dateStyle:'medium',timeStyle:'short'}):'—'};
 const isOwner=()=>ctx.role==='owner';
 const canWrite=()=>!!ctx.user&&(!!ctx.companyId&&['owner','staff','viewer'].includes(ctx.role)||!ctx.companyId&&isDeveloper()&&ctx.role==='owner');
-async function log(type,description,extra={}){if(!canWrite())return;try{await addDoc(ccol('activity_logs'),{type,description,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp(),...extra})}catch(e){console.warn('Activity log:',e.message)}}
+async function log(type,description,extra={}){if(!canWrite())return;try{await addDoc(ccol('activity_logs'),{type,description,...extra,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp()})}catch(e){console.warn('Activity log:',e.message)}}
 async function rows(name){if(!ctx.companyId){const s=await getDocs(collection(db,name));return s.docs.map(d=>({id:d.id,...d.data(),_source:'root'}))}const nested=await getDocs(ccol(name));const companyRows=nested.docs.map(d=>({id:d.id,...d.data(),_source:'company'}));if(ctx.user?.uid!== 'teACHgF4LPWK3L3pV11dkDDtbkf1')return companyRows;const root=await getDocs(collection(db,name));const rootRows=root.docs.map(d=>({id:d.id,...d.data(),_source:'root'}));return [...rootRows,...companyRows]}
 function setContent(html){$('operationsHubContent').innerHTML=html}
 function stat(label,value){return '<div class="stat"><span class="muted">'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
