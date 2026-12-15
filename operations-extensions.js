@@ -1,6 +1,6 @@
 import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,query,where,addDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const app=getApp(),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const OWNER='teACHgF4LPWK3L3pV11dkDDtbkf1';
@@ -86,7 +86,30 @@ $('operationsHubContent')?.addEventListener('click',async e=>{
 });
 onAuthStateChanged(auth,async user=>{
  ctx={user,companyId:null,role:null};if(!user)return;
- if(user.uid===OWNER)ctx.role='owner';
- try{const a=await getDoc(doc(db,'accounts',user.uid));if(a.exists()&&a.data().active){ctx.companyId=a.data().companyId||null;if(ctx.companyId){const m=await getDoc(doc(db,'companies',ctx.companyId,'members',user.uid));if(m.exists()&&m.data().active)ctx.role=m.data().role}}}catch(e){console.warn('Extension context:',e.message)}
+ try{
+  if(user.uid===OWNER){
+   ctx.role='owner';
+   const matches=await getDocs(query(collection(db,'companies'),where('ownerUid','==',user.uid)));
+   if(matches.size===1){
+    ctx.companyId=matches.docs[0].id;
+    // The main app creates the developer's company membership during its own auth callback.
+    // Wait briefly for that link before loading company-scoped inventory.
+    for(let attempt=0;attempt<10;attempt++){
+     const member=await getDoc(doc(db,'companies',ctx.companyId,'members',user.uid));
+     if(member.exists()&&member.data().active){ctx.role=member.data().role||'owner';break}
+     await new Promise(resolve=>setTimeout(resolve,300));
+    }
+   }
+  }else{
+   const a=await getDoc(doc(db,'accounts',user.uid));
+   if(a.exists()&&a.data().active){
+    ctx.companyId=a.data().companyId||null;
+    if(ctx.companyId){
+     const m=await getDoc(doc(db,'companies',ctx.companyId,'members',user.uid));
+     if(m.exists()&&m.data().active)ctx.role=m.data().role;
+    }
+   }
+  }
+ }catch(e){console.warn('Extension context:',e.message)}
  if(!loaded){loaded=true;const tabs=[['inspection','Inspection & Certification'],['maintenance','Maintenance & Repair'],['stocktake','Stock Take'],['tasks','Task Assignment']];tabs.forEach(([id,label])=>tab(id,label));const old=document.querySelector('[data-ops-tab="alerts"]');if(old){old.dataset.opsTab='notifications';old.textContent='Notifications'}}
 });
