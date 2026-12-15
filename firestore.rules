@@ -63,7 +63,14 @@ service cloud.firestore {
 
       match /members/{userId} {
         allow get, list: if signedIn() && (request.auth.uid == userId || isCompanyOwner(companyId));
+        // Allow the authenticated creator named on the company document to
+        // establish the first Owner membership during company registration.
         allow create: if signedIn() && (
+          (request.auth.uid == userId &&
+           request.resource.data.uid == request.auth.uid &&
+           request.resource.data.role == "owner" &&
+           request.resource.data.active == true &&
+           get(/databases/$(database)/documents/companies/$(companyId)).data.ownerUid == request.auth.uid) ||
           (isOwner() && request.auth.uid == userId && request.resource.data.uid == request.auth.uid &&
            request.resource.data.role == "owner" &&
            request.auth.token.email == "haiqalmubin27@gmail.com" &&
