@@ -23,30 +23,30 @@ export function previewAttachments(inputId){
  preview.innerHTML=files.map(f=>'<div class="movement-detail"><b>'+escapeHtml(f.name)+'</b><small class="hint">'+Math.ceil(f.size/1024)+' KB</small></div>').join('');
 }
 export const bindAttachmentPreview=previewAttachments;
-export async function uploadAttachments(module,recordId,inputId){
+export async function uploadAttachments(module,recordId,inputId,onProgress){
  const input=document.getElementById(inputId),files=[...(input?.files||[])];
  if(!files.length)return [];
- const api=API();
- const user=getAuth(getApp()).currentUser;
+ const api=API(),user=getAuth(getApp()).currentUser;
  if(!user)throw new Error('Sila log masuk semula sebelum muat naik fail.');
  const checked=files.map(file=>({file,type:mimeType(file)}));
  for(const {file,type} of checked){
   if(!type)throw new Error('Jenis fail tidak disokong: '+file.name);
   if(!file.size||file.size>MAX)throw new Error('Setiap fail mesti tidak melebihi 25 MB: '+file.name);
  }
- const token=await user.getIdToken();
- const uploaded=[];
- for(const {file,type} of checked){
+ const token=await user.getIdToken(),uploaded=new Array(checked.length);
+ let next=0,done=0;
+ const uploadOne=async({file,type})=>{
   const response=await fetch(api+'/upload?module='+encodeURIComponent(module)+'&recordId='+encodeURIComponent(recordId),{
-   method:'POST',
-   headers:{authorization:'Bearer '+token,'x-file-name':encodeURIComponent(file.name),'x-file-type':type,'x-file-size':String(file.size)}
+   method:'POST',headers:{authorization:'Bearer '+token,'x-file-name':encodeURIComponent(file.name),'x-file-type':type,'x-file-size':String(file.size)},cache:'no-store'
   });
   const result=await response.json().catch(()=>({error:'Invalid upload preparation response.'}));
   if(!response.ok)throw new Error(result.error||'Could not prepare upload for '+file.name);
-  const {error}=await supabase.storage.from(BUCKET).uploadToSignedUrl(result.path,result.uploadToken,file,{contentType:type,upsert:false});
+  const {error}=await supabase.storage.from(BUCKET).uploadToSignedUrl(result.path,result.uploadToken,file,{contentType:type,cacheControl:'3600',upsert:false});
   if(error)throw new Error('Upload failed for '+file.name+': '+error.message);
-  uploaded.push({id:result.id,module,recordId,fileName:result.fileName||file.name,mimeType:type,size:file.size,path:result.path,url:result.url,provider:'supabase'});
- }
+  return {id:result.id,module,recordId,fileName:result.fileName||file.name,mimeType:type,size:file.size,path:result.path,url:result.url,provider:'supabase'};
+ };
+ const worker=async()=>{while(true){const index=next++;if(index>=checked.length)return;uploaded[index]=await uploadOne(checked[index]);done++;if(typeof onProgress==='function')onProgress(done,checked.length,checked[index].file.name)}};
+ await Promise.all(Array.from({length:Math.min(3,checked.length)},worker));
  return uploaded;
 }
 export async function createSharedAttachmentUrl(item){
@@ -62,46 +62,35 @@ export async function createSharedAttachmentUrl(item){
  return data.signedUrl;
 }
 export async function getAttachmentBlobUrl(item){
- const storedUrl=String(item?.url||'');
- const id=String(item?.id||'');
- const module=String(item?.module||'');
- const recordId=String(item?.recordId||'');
+ const storedUrl=String(item?.url||''),id=String(item?.id||''),module=String(item?.module||''),recordId=String(item?.recordId||'');
  const candidates=[];
  if(storedUrl)candidates.push(storedUrl);
- // Rebuild the secure endpoint for older records whose saved URL may point at a stale host/path.
  if(id&&module&&recordId){
   const canonical=API()+'/file/'+encodeURIComponent(module)+'/'+encodeURIComponent(recordId)+'/'+encodeURIComponent(id);
   if(!candidates.includes(canonical))candidates.push(canonical);
  }
  if(!candidates.length)throw new Error('Photo link and file identity are missing.');
- const cacheKey=candidates.join('|');
- if(attachmentImageCache.has(cacheKey))return attachmentImageCache.get(cacheKey);
- const pending=(async()=>{
+ const cacheKey=candidates.join('|'),cached=attachmentImageCache.get(cacheKey);
+ if(cached?.url&&cached.expiresAt>Date.now())return cached.url;
+ if(cached?.promise)return cached.promise;
+ const promise=(async()=>{
   const user=getAuth(getApp()).currentUser;
   if(!user)throw new Error('Sign in again to view this photo.');
-  const token=await user.getIdToken();
-  let lastError;
+  const token=await user.getIdToken();let lastError;
   for(const endpoint of candidates){
    try{
     const response=await fetch(endpoint,{headers:{authorization:'Bearer '+token},cache:'no-store'});
-    if(!response.ok){
-     const data=await response.json().catch(()=>({}));
-     lastError=new Error(data.error||('Photo access failed (HTTP '+response.status+').'));
-     continue;
-    }
+    if(!response.ok){const data=await response.json().catch(()=>({}));lastError=new Error(data.error||('Photo access failed (HTTP '+response.status+').'));continue}
     const data=await response.json();
-    if(!data.signedUrl){lastError=new Error('Secure photo link was not returned.');continue;}
-    const fileResponse=await fetch(data.signedUrl,{cache:'no-store'});
-    if(!fileResponse.ok){lastError=new Error('Photo download failed (HTTP '+fileResponse.status+').');continue;}
-    const blob=await fileResponse.blob();
-    if(!blob.size)throw new Error('The stored photo is empty.');
-    return URL.createObjectURL(blob);
+    if(!data.signedUrl){lastError=new Error('Secure photo link was not returned.');continue}
+    return data.signedUrl;
    }catch(error){lastError=error}
   }
   throw lastError||new Error('Could not connect to the secure photo service.');
  })();
- attachmentImageCache.set(cacheKey,pending);
- try{return await pending}catch(error){attachmentImageCache.delete(cacheKey);throw error}
+ attachmentImageCache.set(cacheKey,{promise,expiresAt:Date.now()+25*60*1000});
+ try{const url=await promise;attachmentImageCache.set(cacheKey,{url,expiresAt:Date.now()+25*60*1000});return url}
+ catch(error){attachmentImageCache.delete(cacheKey);throw error}
 }
 export function renderAttachmentLinks(items){
  if(!Array.isArray(items)||!items.length)return '';
@@ -112,26 +101,18 @@ if(!window.__workstationAttachmentDownloadBound){
  document.addEventListener('click',async event=>{
   const button=event.target.closest('[data-ws-attachment]');
   if(!button)return;
-  const original=button.textContent;
-  button.disabled=true;button.textContent='Preparing download…';
+  const original=button.textContent,tab=window.open('about:blank','_blank');
+  button.disabled=true;button.textContent='Opening…';
   try{
+   if(!tab)throw new Error('Benarkan pop-up untuk membuka fail.');
    const user=getAuth(getApp()).currentUser;
-   if(!user)throw new Error('Sign in again to download this file.');
+   if(!user)throw new Error('Sign in again to open this file.');
    const token=await user.getIdToken();
-   const response=await fetch(button.dataset.wsAttachment,{headers:{authorization:'Bearer '+token}});
-   if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Download failed.');}
-   let blob;
-   if((response.headers.get('content-type')||'').includes('application/json')){
-    const data=await response.json();
-    if(!data.signedUrl)throw new Error('Secure download link was not returned.');
-    const fileResponse=await fetch(data.signedUrl);
-    if(!fileResponse.ok)throw new Error('Storage download failed.');
-    blob=await fileResponse.blob();
-   }else blob=await response.blob();
-   const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
-   a.href=objectUrl;a.download=button.dataset.wsName||'attachment';document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
-  }catch(error){alert(error.message||'Download failed.')}
+   const response=await fetch(button.dataset.wsAttachment,{headers:{authorization:'Bearer '+token},cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.signedUrl)throw new Error(data.error||'Could not prepare the file link.');
+   tab.location.replace(data.signedUrl);
+  }catch(error){if(tab)tab.close();alert(error.message||'Could not open file.')}
   finally{button.disabled=false;button.textContent=original;}
  });
 }
