@@ -49,6 +49,18 @@ export async function uploadAttachments(module,recordId,inputId){
  }
  return uploaded;
 }
+export async function createSharedAttachmentUrl(item){
+ const id=String(item?.id||''),module=String(item?.module||''),recordId=String(item?.recordId||'');
+ if(!id||!module||!recordId)throw new Error('Shared photo metadata is incomplete.');
+ const user=getAuth(getApp()).currentUser;
+ if(!user)throw new Error('Sila log masuk semula sebelum berkongsi gambar.');
+ const token=await user.getIdToken();
+ const endpoint=API()+'/share-file/'+encodeURIComponent(module)+'/'+encodeURIComponent(recordId)+'/'+encodeURIComponent(id);
+ const response=await fetch(endpoint,{method:'POST',headers:{authorization:'Bearer '+token},cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.signedUrl)throw new Error(data.error||'Tidak dapat menyediakan pautan gambar perkongsian.');
+ return data.signedUrl;
+}
 export async function getAttachmentBlobUrl(item){
  const storedUrl=String(item?.url||'');
  const id=String(item?.id||'');
