@@ -595,7 +595,6 @@ function openSharedMovementPhotos(issued=[],returned=[]){
  renderSection('ISSUED PHOTOS · BEFORE HANDOVER',issued,'issued');
  renderSection('RETURNED PHOTOS · AFTER HANDOVER',returned,'returned');
  modalBox.style.cssText='background:#101713;border:1px solid #b9923c;border-radius:22px;padding:18px;width:min(100%,720px);max-height:92vh;overflow:auto;box-shadow:0 18px 60px #000b';
- const oldClose=modalBox.querySelector(':scope > button');if(oldClose)oldClose.style.cssText='display:none';
  modal.classList.add('show');
 }
 function localDateTime(value){if(!value)return '';const d=value?.toDate?value.toDate():new Date(value);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
