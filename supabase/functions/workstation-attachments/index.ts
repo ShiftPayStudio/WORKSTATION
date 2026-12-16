@@ -13,7 +13,7 @@ const BUCKET = Deno.env.get("ATTACHMENTS_BUCKET") ?? "workstation-attachments";
 const MAX_BYTES = 25 * 1024 * 1024;
 const ALLOWED_MODULES = new Set([
   "documents", "inspection", "maintenance", "stocktake", "tasks",
-  "equipment-movement", "tool-measurement", "special-tools",
+  "equipment-movement", "tool-measurement", "special-tools", "consumables",
 ]);
 const ALLOWED_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp", "image/heic",
