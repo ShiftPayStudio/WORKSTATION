@@ -1,0 +1,51 @@
+name: WORKSTATION validation # Checks private Supabase attachment code and Firebase rules
+on:
+  push:
+    branches: [audit/security-hardening-dec-2026, feature/multi-attachments-r2-dec-2026, feature/supabase-private-attachments-dec-2026]
+  pull_request:
+    branches: [main, audit/security-hardening-dec-2026]
+    paths:
+      - "index.html"
+      - "team.js"
+      - "operations.js"
+      - "operations-extensions.js"
+      - "attachments-client.js"
+      - "supabase/**"
+      - "ATTACHMENTS_SETUP.md"
+      - "firestore.rules"
+      - "tests/**"
+      - "firebase.json"
+      - ".github/workflows/validate.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: denoland/setup-deno@v2
+      - name: Install validation tools
+        run: npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+      - name: Check JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one inline module script, found {len(scripts)}")
+          Path("/tmp/workstation-inline.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/workstation-inline.mjs
+          node --check team.js
+          node --check operations.js
+          node --check operations-extensions.js
+          node --check attachments-client.js
+      - name: Check Supabase Edge Function
+        run: deno check supabase/functions/workstation-attachments/index.ts
+      - name: Run Firestore rules tests in emulator
+        run: npx firebase-tools emulators:exec --only firestore --project demo-workstation "node --test tests/firestore.rules.test.mjs"

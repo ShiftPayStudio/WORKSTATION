@@ -16,7 +16,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 
 function logActivity(type,description,extra={}) {
  if(!ctx.companyId||!ctx.user)return Promise.resolve();
- return addDoc(companyPath('activity_logs'),{type,description,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp(),...extra}).catch(err=>console.warn('Activity log unavailable:',err.message));
+ return addDoc(companyPath('activity_logs'),{type,description,...extra,actorUid:ctx.user.uid,actorEmail:ctx.user.email||'',createdAt:serverTimestamp()}).catch(err=>console.warn('Activity log unavailable:',err.message));
 }
 window.workstationLogActivity=logActivity;
 function showTeamPanel() {
