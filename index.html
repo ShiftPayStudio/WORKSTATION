@@ -55,11 +55,12 @@
 <button class="menu-card home-card" onclick="showPage('storagePage')"><span class="home-card-icon">▤</span><span class="home-card-copy"><strong>Record Storage</strong><span>View and manage all equipment movement records.</span></span><span class="home-card-arrow">↗</span></button>
 <button class="menu-card home-card" onclick="showPage('operationsHubPage')"><span class="home-card-icon">✦</span><span class="home-card-copy"><strong>Operations Hub</strong><span>Team activity, purchase requests, equipment alerts and documents.</span></span><span class="home-card-arrow">↗</span></button>
 </div></div>
-<div class="home-section"><div class="home-section-head"><div><span class="eyebrow">INVENTORY CONTROL</span><h3>MASTER INVENTORY</h3></div><span class="home-section-count">04 MODULES</span></div><div class="menu-grid home-grid">
+<div class="home-section"><div class="home-section-head"><div><span class="eyebrow">INVENTORY CONTROL</span><h3>MASTER INVENTORY</h3></div><span class="home-section-count">05 MODULES</span></div><div class="menu-grid home-grid">
 <button class="menu-card home-card" onclick="showPage('toolsMeasurementPage')"><span class="home-card-icon">⚙</span><span class="home-card-copy"><strong>Tools & Measurement</strong><span>Separate registers for tools and measuring instruments.</span></span><span class="home-card-arrow">↗</span></button>
 <button class="menu-card home-card" onclick="showPage('specialToolsPage')"><span class="home-card-icon">✦</span><span class="home-card-copy"><strong>Special Tools</strong><span>Dedicated register for special tools and equipment.</span></span><span class="home-card-arrow">↗</span></button>
 <button class="menu-card home-card" onclick="showPage('consumablePage')"><span class="home-card-icon">▣</span><span class="home-card-copy"><strong>Consumable Stock</strong><span>Manage consumable items and available quantities.</span></span><span class="home-card-arrow">↗</span></button>
 <button class="menu-card home-card" onclick="showPage('oilListPage')"><span class="home-card-icon">◈</span><span class="home-card-copy"><strong>Oil List</strong><span>Track oil stock at Stall and Chemical Storage.</span></span><span class="home-card-arrow">↗</span></button>
+<button class="menu-card home-card" onclick="showPage('inspectionPage')"><span class="home-card-icon">✓</span><span class="home-card-copy"><strong>Inspection</strong><span>Track tool inspection dates, next due dates and photo evidence.</span></span><span class="home-card-arrow">↗</span></button>
 </div></div></section>
 <section class="page" id="operationsHubPage">
 <div class="section-head"><div><h2>Operations Hub</h2><p>PREMIUM OPERATIONS · COMPANY WORKSPACE</p></div><button class="btn" onclick="showPage('homePage')">← Home</button></div>
@@ -141,6 +142,26 @@
 <input class="search" id="oilSearch" placeholder="Search equipment / oil name...">
 <div class="table-wrap"><table><thead><tr><th>NO.</th><th>EQUIPMENT</th><th>OIL NAME</th><th>STALL (PCS)</th><th>CHEMICAL STORAGE (PCS)</th><th>TOTAL (PCS)</th><th>EDIT / REMOVE</th></tr></thead><tbody id="oilBody"><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
 </section>
+<section class="page" id="inspectionPage">
+<div class="section-head"><div><h2>Inspection</h2><p>MASTER INVENTORY · TOOL INSPECTION REGISTER</p></div><div class="row"><button class="btn" onclick="showPage('homePage')">← Home</button><button class="btn primary" type="button" id="addInspectionBtn">＋ Add Inspection</button></div></div>
+<form id="inspectionForm" class="panel" hidden>
+<h3 id="inspectionFormTitle">NEW TOOL INSPECTION</h3>
+<div class="grid">
+<div class="field"><label>NAMA TOOLS</label><input id="inspectionToolName" maxlength="160" required placeholder="Enter tool / equipment name"></div>
+<div class="field"><label>TARIKH INSPECTION</label><input id="inspectionDate" type="date" required></div>
+<div class="field"><label>NEXT INSPECTION</label><input id="inspectionNextDate" type="date" required></div>
+<div class="field"><label>INSPECTOR NAME</label><input id="inspectionInspector" maxlength="120" required placeholder="Inspector name"></div>
+<div class="field"><label>UNIT</label><input id="inspectionUnit" maxlength="80" required placeholder="e.g. PCS, SET, UNIT"></div>
+<div class="field"><label>GAMBAR INSPECTION · MULTIPLE</label><input id="inspectionPhotos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic" multiple><small class="hint">Boleh pilih lebih daripada satu gambar · Original quality · Maksimum 25 MB setiap gambar.</small></div>
+</div>
+<div class="preview" id="inspectionPhotoPreview"></div>
+<div class="row" style="margin-top:12px"><button class="btn primary" type="submit" id="inspectionSaveBtn">Save Inspection</button><button class="btn" type="button" id="inspectionCancelBtn">Cancel</button></div>
+<p class="hint" id="inspectionUploadStatus" aria-live="polite"></p>
+</form>
+<div class="stats"><div class="stat"><span class="muted">TOTAL INSPECTIONS</span><b id="inspectionCount">0</b></div><div class="stat"><span class="muted">OVERDUE</span><b id="inspectionOverdueCount">0</b></div></div>
+<input class="search" id="inspectionSearch" type="search" placeholder="Search tool / inspector / unit...">
+<div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAMA TOOLS</th><th>TARIKH INSPECTION</th><th>NEXT INSPECTION</th><th>INSPECTOR NAME</th><th>UNIT</th><th>GAMBAR</th><th>EDIT / REMOVE</th></tr></thead><tbody id="inspectionBody"><tr><td colspan="8">Loading inspection records…</td></tr></tbody></table></div>
+</section>
 <section class="page" id="sharedPage"><div class="section-head"><div><h2>Shared Workspace</h2><p>READ-ONLY SHARED RECORDS</p></div></div><div class="panel"><h3>EQUIPMENT MOVEMENT</h3><div class="table-wrap"><table><thead><tr><th>NO.</th><th>DATE & BORROWER</th><th>PHOTO</th><th>LIST</th></tr></thead><tbody id="sharedBody"></tbody></table></div></div><div class="panel"><h3>TOOLS</h3><div class="table-wrap"><table><thead id="sharedToolsHead"><tr><th>NO.</th><th>TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th></tr></thead><tbody id="sharedToolsBody"></tbody></table></div></div><div class="panel"><h3>MEASUREMENT</h3><div class="table-wrap"><table><thead id="sharedMeasurementHead"><tr><th>NO.</th><th>INSTRUMENT</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL / BRAND</th><th>RANGE</th><th>CALIBRATION DATE</th><th>DUE DATE</th><th>STATUS</th></tr></thead><tbody id="sharedMeasurementBody"></tbody></table></div></div><div class="panel"><h3>SPECIAL TOOLS</h3><div class="table-wrap"><table><thead><tr><th>NO.</th><th>SPECIAL TOOL NAME</th><th>PHOTO</th><th>SERIAL NO.</th><th>MODEL</th><th>BRAND</th><th>CONDITION</th></tr></thead><tbody id="sharedSpecialBody"></tbody></table></div></div></section>
 </main><div class="footer">WORKSTATION · GOLD & BLACK EDITION</div></div>
 <div class="modal" id="companyRegisterModal"><div class="modal-box"><div class="row" style="justify-content:space-between"><h2 style="margin:0;color:var(--gold2);font:800 21px Manrope">Register Your Company</h2><button class="btn" type="button" id="closeCompanyRegister">✕</button></div><p class="hint">Create a private WORKSTATION workspace for your company. Your inventory will be separated from other companies.</p><form id="companyRegisterForm"><div class="field"><label>COMPANY NAME</label><input id="registerCompanyName" maxlength="100" required placeholder="Company name"></div><div class="field"><label>YOUR FULL NAME</label><input id="registerOwnerName" maxlength="100" required placeholder="Company administrator"></div><div class="field"><label>PHONE NUMBER</label><input id="registerOwnerPhone" type="tel" maxlength="30" required placeholder="+60..."></div><div class="field"><label>EMAIL ADDRESS</label><input id="registerOwnerEmail" type="email" required autocomplete="email"></div><div class="field"><label>PASSWORD (MINIMUM 6 CHARACTERS)</label><input id="registerOwnerPassword" type="password" minlength="6" required autocomplete="new-password"></div><div class="notice">The person registering becomes the Company Owner. Keep your login details private.</div><button class="btn primary" id="registerCompanySubmit" type="submit" style="width:100%">CREATE COMPANY WORKSPACE</button><div id="companyRegisterError" class="notice" hidden></div></form></div></div>
@@ -188,7 +209,7 @@ $('profilePhotoInput').onchange=async()=>{const file=$('profilePhotoInput').file
 async function compressProfilePhoto(file){const raw=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=reject;i.src=raw});const size=256,scale=Math.min(1,size/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.65)}
 $('profileSave').onclick=async()=>{if(!activeMember())return;const btn=$('profileSave');btn.disabled=true;$('profileStatus').textContent='Saving…';try{await setDoc(doc(db,'member_profiles',currentUser.uid),{company:$('profileCompany').value.trim(),phone:$('profilePhone').value.trim(),photo:profilePhotoData,updatedAt:serverTimestamp(),email:currentUser.email||''},{merge:true});renderHeaderAvatar();$('profileStatus').textContent='Profile saved successfully.'}catch(err){$('profileStatus').textContent='Save failed: '+err.message}finally{btn.disabled=false}};
 
-function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='homePage')refreshBasicQuota();if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList();if(id==='operationsHubPage')window.loadOperationsHub?.()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);if(id==='homePage')refreshBasicQuota();if(id==='storagePage')loadRecords();if(id==='toolsMeasurementPage'||id==='specialToolsPage')loadAssetRows();if(id==='consumablePage')loadConsumables();if(id==='oilListPage')loadOilList();if(id==='inspectionPage')loadInspectionRecords();if(id==='operationsHubPage')window.loadOperationsHub?.()}
 window.showPage=showPage;
 window.workstationHandleBack=()=>{
  const modal=document.querySelector('.modal.show, .profile-modal.show');
@@ -403,6 +424,82 @@ function renderOilList(){
 async function removeOil(id){if(role!=='owner'||!confirm('Remove this oil record permanently?'))return;try{await deleteDoc(companyDoc('oil_register',id));await window.workstationLogActivity?.('inventory_deleted','Deleted oil stock record',{recordId:id});await loadOilList()}catch(err){alert('Remove gagal: '+err.message)}}
 $('oilSearch').oninput=renderOilList;
 
+let inspectionRows=[],inspectionEditingId=null,inspectionExistingAttachments=[];
+function resetInspectionForm(){
+ inspectionEditingId=null;inspectionExistingAttachments=[];$('inspectionForm').reset();$('inspectionPhotoPreview').innerHTML='';$('inspectionUploadStatus').textContent='';$('inspectionFormTitle').textContent='NEW TOOL INSPECTION';$('inspectionSaveBtn').textContent='Save Inspection';$('inspectionSaveBtn').disabled=false;
+}
+function openInspectionForm(id=null){
+ if(!activeMember())return alert('Sila login semula.');
+ resetInspectionForm();
+ const row=id?inspectionRows.find(x=>x.id===id):null;
+ if(row){
+  inspectionEditingId=id;inspectionExistingAttachments=[...(row.attachments||[])];
+  $('inspectionToolName').value=row.toolName||'';$('inspectionDate').value=row.inspectionDate||'';$('inspectionNextDate').value=row.nextInspection||'';$('inspectionInspector').value=row.inspectorName||'';$('inspectionUnit').value=row.unit||'';
+  $('inspectionFormTitle').textContent='EDIT TOOL INSPECTION';$('inspectionSaveBtn').textContent='Update Inspection';
+  const preview=$('inspectionPhotoPreview');
+  inspectionExistingAttachments.forEach(file=>{const item=document.createElement('small');item.className='hint';item.textContent='Saved: '+(file.fileName||'Inspection photo');preview.append(item)});
+ }
+ $('inspectionForm').hidden=false;$('inspectionForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function loadInspectionRecords(){
+ if(!activeMember())return;
+ try{
+  const snap=await getCompanyDocs('inspection_records');
+  inspectionRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.inspectionDate||'').localeCompare(String(a.inspectionDate||'')));
+  renderInspectionRows();
+ }catch(err){$('inspectionBody').innerHTML='<tr><td colspan="8">Inspection records could not be loaded: '+esc(err.message)+'</td></tr>'}
+}
+function renderInspectionRows(){
+ const q=$('inspectionSearch').value.trim().toLowerCase();
+ const list=inspectionRows.filter(r=>[r.toolName,r.inspectorName,r.unit,r.inspectionDate,r.nextInspection].join(' ').toLowerCase().includes(q));
+ const today=new Date().toISOString().slice(0,10),overdue=inspectionRows.filter(r=>r.nextInspection&&r.nextInspection<today).length;
+ $('inspectionCount').textContent=inspectionRows.length;$('inspectionOverdueCount').textContent=overdue;
+ const body=$('inspectionBody');body.innerHTML='';
+ if(!list.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:25px">No inspection records yet.</td></tr>';return}
+ list.forEach((r,i)=>{
+  const tr=document.createElement('tr'),images=(r.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
+  tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.toolName||'—')+'</b></td><td>'+esc(fmt(r.inspectionDate))+'</td><td><b>'+esc(fmt(r.nextInspection))+'</b>'+(r.nextInspection&&r.nextInspection<today?'<small style="display:block;color:#ffb5a8">OVERDUE</small>':'')+'</td><td>'+esc(r.inspectorName||'—')+'</td><td>'+esc(r.unit||'—')+'</td><td></td><td></td>';
+  const photoCell=tr.children[6];
+  if(images.length){
+   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=images.length+' photo(s)';
+   button.onclick=async()=>{button.disabled=true;button.textContent='Opening…';try{const urls=await Promise.all(images.map(getAttachmentBlobUrl));openPhotos(urls,'Inspection · '+(r.toolName||'Tool'))}catch(err){alert('Inspection photos could not be opened: '+err.message)}finally{button.disabled=false;button.textContent=images.length+' photo(s)'}};
+   photoCell.append(button);
+  }else photoCell.textContent='—';
+  const actions=tr.children[7],edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openInspectionForm(r.id);actions.append(edit);
+  if(role==='owner'){const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeInspection(r.id);actions.append(del)}
+  body.append(tr);
+ });
+}
+async function saveInspection(event){
+ event.preventDefault();if(!activeMember())return alert('Sila login semula.');
+ const btn=$('inspectionSaveBtn'),id=inspectionEditingId,recordRef=id?companyDoc('inspection_records',id):doc(companyCollection('inspection_records'));
+ const data={toolName:$('inspectionToolName').value.trim(),inspectionDate:$('inspectionDate').value,nextInspection:$('inspectionNextDate').value,inspectorName:$('inspectionInspector').value.trim(),unit:$('inspectionUnit').value.trim(),attachments:[...inspectionExistingAttachments],updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ if(!data.toolName||!data.inspectionDate||!data.nextInspection||!data.inspectorName||!data.unit)return alert('Sila lengkapkan semua maklumat inspection.');
+ if(data.nextInspection<data.inspectionDate)return alert('Next Inspection mesti sama atau selepas Tarikh Inspection.');
+ btn.disabled=true;$('inspectionUploadStatus').textContent='Preparing inspection record…';
+ try{
+  const newFiles=await uploadAttachments('inspection',recordRef.id,'inspectionPhotos',(done,total,name)=>{$('inspectionUploadStatus').textContent='Uploading photos '+done+'/'+total+' · '+name});
+  data.attachments.push(...newFiles);
+  if(id)await updateDoc(recordRef,data);else await setDoc(recordRef,{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+  await window.workstationLogActivity?.(id?'inspection_updated':'inspection_created',(id?'Updated':'Created')+' inspection: '+data.toolName,{recordId:recordRef.id});
+  $('inspectionForm').hidden=true;resetInspectionForm();await loadInspectionRecords();
+ }catch(err){alert('Inspection could not be saved: '+err.message);$('inspectionUploadStatus').textContent='Save failed. Your existing inspection record and photos are unchanged.'}
+ finally{btn.disabled=false}
+}
+async function removeInspection(id){
+ if(role!=='owner'||!confirm('Remove this inspection record? Existing uploaded files will remain safely stored.'))return;
+ try{await deleteDoc(companyDoc('inspection_records',id));await window.workstationLogActivity?.('inspection_deleted','Removed inspection record',{recordId:id});await loadInspectionRecords()}
+ catch(err){alert('Inspection could not be removed: '+err.message)}
+}
+$('addInspectionBtn').onclick=()=>openInspectionForm();
+$('inspectionCancelBtn').onclick=()=>{$('inspectionForm').hidden=true;resetInspectionForm()};
+$('inspectionForm').onsubmit=saveInspection;
+$('inspectionSearch').oninput=renderInspectionRows;
+$('inspectionPhotos').onchange=()=>{
+ const box=$('inspectionPhotoPreview');box.innerHTML='';
+ inspectionExistingAttachments.forEach(file=>{const label=document.createElement('small');label.className='hint';label.textContent='Saved: '+(file.fileName||'Inspection photo');box.append(label)});
+ [...$('inspectionPhotos').files].forEach(file=>{const im=document.createElement('img');im.alt=file.name;im.loading='lazy';im.src=URL.createObjectURL(file);box.append(im)});
+};
 async function loadRecords(){if(!activeMember())return;try{const snap=await getCompanyDocs('equipment_records');records=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.borrowDate||'').localeCompare(String(a.borrowDate||''))||String(b.createdAt?.seconds||0).localeCompare(String(a.createdAt?.seconds||0)));renderRecords()}catch(err){$('recordsBody').innerHTML='<tr><td colspan="6">Gagal memuatkan rekod: '+esc(err.message)+'</td></tr>'}}
 function renderRecords(){
  const q=$('searchRecords').value.trim().toLowerCase();
