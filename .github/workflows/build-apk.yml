@@ -9,8 +9,6 @@ on:
       - '.github/workflows/build-apk.yml'
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: workstation-android-build
   cancel-in-progress: false
@@ -37,16 +35,3 @@ jobs:
           name: WORKSTATION-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Prepare website download
-        run: |
-          mkdir -p downloads
-          cp android/app/build/outputs/apk/debug/app-debug.apk downloads/WORKSTATION.apk
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Upload website with APK
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: .
-      - name: Deploy website and APK
-        id: deployment
-        uses: actions/deploy-pages@v4
