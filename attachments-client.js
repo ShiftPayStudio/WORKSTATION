@@ -50,23 +50,46 @@ export async function uploadAttachments(module,recordId,inputId){
  return uploaded;
 }
 export async function getAttachmentBlobUrl(item){
- const key=String(item?.url||'');
- if(!key)throw new Error('Photo link is missing.');
- if(attachmentImageCache.has(key))return attachmentImageCache.get(key);
+ const storedUrl=String(item?.url||'');
+ const id=String(item?.id||'');
+ const module=String(item?.module||'');
+ const recordId=String(item?.recordId||'');
+ const candidates=[];
+ if(storedUrl)candidates.push(storedUrl);
+ // Rebuild the secure endpoint for older records whose saved URL may point at a stale host/path.
+ if(id&&module&&recordId){
+  const canonical=API()+'/file/'+encodeURIComponent(module)+'/'+encodeURIComponent(recordId)+'/'+encodeURIComponent(id);
+  if(!candidates.includes(canonical))candidates.push(canonical);
+ }
+ if(!candidates.length)throw new Error('Photo link and file identity are missing.');
+ const cacheKey=candidates.join('|');
+ if(attachmentImageCache.has(cacheKey))return attachmentImageCache.get(cacheKey);
  const pending=(async()=>{
   const user=getAuth(getApp()).currentUser;
   if(!user)throw new Error('Sign in again to view this photo.');
   const token=await user.getIdToken();
-  const response=await fetch(key,{headers:{authorization:'Bearer '+token}});
-  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'Photo access failed.');}
-  const data=await response.json();
-  if(!data.signedUrl)throw new Error('Secure photo link was not returned.');
-  const fileResponse=await fetch(data.signedUrl);
-  if(!fileResponse.ok)throw new Error('Photo download failed.');
-  return URL.createObjectURL(await fileResponse.blob());
+  let lastError;
+  for(const endpoint of candidates){
+   try{
+    const response=await fetch(endpoint,{headers:{authorization:'Bearer '+token},cache:'no-store'});
+    if(!response.ok){
+     const data=await response.json().catch(()=>({}));
+     lastError=new Error(data.error||('Photo access failed (HTTP '+response.status+').'));
+     continue;
+    }
+    const data=await response.json();
+    if(!data.signedUrl){lastError=new Error('Secure photo link was not returned.');continue;}
+    const fileResponse=await fetch(data.signedUrl,{cache:'no-store'});
+    if(!fileResponse.ok){lastError=new Error('Photo download failed (HTTP '+fileResponse.status+').');continue;}
+    const blob=await fileResponse.blob();
+    if(!blob.size)throw new Error('The stored photo is empty.');
+    return URL.createObjectURL(blob);
+   }catch(error){lastError=error}
+  }
+  throw lastError||new Error('Could not connect to the secure photo service.');
  })();
- attachmentImageCache.set(key,pending);
- try{return await pending}catch(error){attachmentImageCache.delete(key);throw error}
+ attachmentImageCache.set(cacheKey,pending);
+ try{return await pending}catch(error){attachmentImageCache.delete(cacheKey);throw error}
 }
 export function renderAttachmentLinks(items){
  if(!Array.isArray(items)||!items.length)return '';
