@@ -124,10 +124,11 @@
 <div class="field"><label>QUANTITY</label><input id="consumableQuantity" type="number" min="0" step="1" required placeholder="Enter quantity"></div>
 <div class="field"><label>UNIT</label><input value="PCS" readonly></div><div class="field"><label>LOW STOCK ALERT AT</label><input id="consumableMinimum" type="number" min="0" step="1" value="5"></div>
 <div class="field"><label>NOTE</label><input id="consumableNote" placeholder="Optional note"></div>
+<div class="field full"><label>PHOTO / IMAGES</label><input id="consumablePhotos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic" multiple><small class="hint">Boleh pilih lebih daripada satu gambar · Original quality · Maksimum 25 MB setiap gambar.</small><div id="consumablePhotosPreview" class="preview"></div><div id="consumableExistingPhotos" class="preview"></div></div>
 </div><div class="row" style="margin-top:14px"><button class="btn primary" id="consumableSaveBtn" type="submit">Save Consumable</button><button class="btn" type="button" onclick="closeConsumableForm()">Cancel</button></div></form>
-<div class="stats"><div class="stat"><span class="muted">TOTAL ITEMS</span><b id="consumableCount">0</b></div><div class="stat"><span class="muted">TOTAL QUANTITY</span><b id="consumableTotalQty">0</b></div></div>
+<div class="stats"><div class="stat"><span class="muted">TOTAL ITEMS</span><b id="consumableCount">0</b></div><div class="stat"><span class="muted">TOTAL QUANTITY</span><b id="consumableTotalQty">0</b><small id="consumableLastUpdate" style="display:block;margin-top:5px;color:var(--muted);font-size:10px;line-height:1.4">Last update: —</small></div></div>
 <input class="search" id="consumableSearch" placeholder="Search consumable name / note...">
-<div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAME</th><th>QUANTITY</th><th>UNIT</th><th>NOTE</th><th>EDIT / REMOVE</th></tr></thead><tbody id="consumableBody"><tr><td colspan="6">Loading...</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAME</th><th>PHOTO</th><th>QUANTITY</th><th>UNIT</th><th>NOTE</th><th>EDIT / REMOVE</th></tr></thead><tbody id="consumableBody"><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
 </section>
 <section class="page" id="oilListPage">
 <div class="section-head"><div><h2>Oil List</h2><p>OIL INVENTORY · STALL & CHEMICAL STORAGE</p></div><div class="row"><button class="btn" onclick="showPage('homePage')">← Home</button><button class="btn primary" onclick="openOilForm()">＋ Add Oil</button></div></div>
@@ -338,19 +339,34 @@ function openConsumableForm(id=null){
  $('consumableFormTitle').textContent=id?'EDIT CONSUMABLE':'ADD CONSUMABLE';
  $('consumableName').value=row?.name||'';$('consumableQuantity').value=row?.quantity??'';$('consumableMinimum').value=row?.minimumQuantity??5;
  $('consumableNote').value=row?.note||'';$('consumableSaveBtn').textContent=id?'Update':'Save';
+ const preview=$('consumablePhotosPreview'),existing=$('consumableExistingPhotos');
+ if(preview)preview.innerHTML='';
+ if(existing){existing.innerHTML='';const imgs=[...(row?.photos||[]),...(row?.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'))];imgs.forEach(item=>{const im=document.createElement('img');im.className='thumb';im.alt='Existing consumable photo';if(typeof item==='string')im.src=item;else getAttachmentBlobUrl(item).then(url=>im.src=url).catch(()=>im.alt='Photo unavailable');existing.append(im)})}
  $('consumableForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function closeConsumableForm(){$('consumableForm').hidden=true;$('consumableForm').reset();consumableEditingId=null}
+function closeConsumableForm(){$('consumableForm').hidden=true;$('consumableForm').reset();$('consumablePhotosPreview').innerHTML='';$('consumableExistingPhotos').innerHTML='';consumableEditingId=null}
+$('consumablePhotos').onchange=()=>{const preview=$('consumablePhotosPreview');preview.innerHTML='';[...$('consumablePhotos').files].forEach(file=>{const im=document.createElement('img');im.className='thumb';im.alt=file.name;im.src=URL.createObjectURL(file);preview.append(im)})}
 window.openConsumableForm=openConsumableForm;window.closeConsumableForm=closeConsumableForm;
 async function saveConsumable(event){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
  const quantity=Number($('consumableQuantity').value);
  if(!Number.isFinite(quantity)||quantity<0)return alert('Masukkan quantity yang sah.');
  const minimumQuantity=Number($('consumableMinimum').value||0);if(!Number.isFinite(minimumQuantity)||minimumQuantity<0)return alert('Masukkan paras minimum yang sah.');
- const data={name:$('consumableName').value.trim(),quantity,minimumQuantity,unit:'PCS',note:$('consumableNote').value.trim(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+ const previous=consumableEditingId?consumableRows.find(x=>x.id===consumableEditingId):null;
+ const data={name:$('consumableName').value.trim(),quantity,minimumQuantity,unit:'PCS',note:$('consumableNote').value.trim(),photos:[...(previous?.photos||[])],attachments:[...(previous?.attachments||[])],updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  if(!data.name)return alert('Masukkan nama consumable.');
  const btn=$('consumableSaveBtn');btn.disabled=true;
- try{let activityId=consumableEditingId;if(consumableEditingId)await updateDoc(companyDoc('consumables',consumableEditingId),data);else {if(!(await canCreateBasicItem()))return;const created=await addDoc(companyCollection('consumables'),{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=created.id;}await window.workstationLogActivity?.(consumableEditingId?'inventory_updated':'inventory_created',(consumableEditingId?'Updated':'Created')+' consumable: '+data.name,{recordId:activityId});closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')}
+ try{
+  let recordRef,activityId=consumableEditingId;
+  if(consumableEditingId)recordRef=companyDoc('consumables',consumableEditingId);
+  else {if(!(await canCreateBasicItem()))return;recordRef=doc(companyCollection('consumables'));}
+  const uploaded=await uploadAttachments('consumables',recordRef.id,'consumablePhotos');
+  data.attachments=[...data.attachments,...uploaded];
+  if(consumableEditingId)await updateDoc(recordRef,data);
+  else {await setDoc(recordRef,{...data,createdAt:serverTimestamp(),createdBy:currentUser.uid});activityId=recordRef.id;}
+  await window.workstationLogActivity?.(consumableEditingId?'inventory_updated':'inventory_created',(consumableEditingId?'Updated':'Created')+' consumable: '+data.name,{recordId:activityId});
+  closeConsumableForm();await loadConsumables();await refreshBasicQuota();alert('Consumable berjaya disimpan.')
+ }
  catch(err){alert('Gagal simpan consumable: '+err.message)}finally{btn.disabled=false}
 }
 async function loadConsumables(){
@@ -358,14 +374,26 @@ async function loadConsumables(){
  try{const snap=await getCompanyDocs('consumables');consumableRows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));renderConsumables()}
  catch(err){$('consumableBody').innerHTML='<tr><td colspan="6">Gagal memuatkan: '+esc(err.message)+'</td></tr>'}
 }
+function consumableDate(value){
+ const date=value?.toDate?value.toDate():value?.seconds?new Date(value.seconds*1000):value?new Date(value):null;
+ return date&&!isNaN(date.getTime())?date.toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+}
 function renderConsumables(){
  const q=$('consumableSearch').value.toLowerCase(),rows=consumableRows.filter(r=>(String(r.name||'')+' '+String(r.note||'')).toLowerCase().includes(q));
  $('consumableCount').textContent=consumableRows.length;$('consumableTotalQty').textContent=consumableRows.reduce((n,r)=>n+(Number(r.quantity)||0),0).toLocaleString();
+ const latest=consumableRows.reduce((best,r)=>{const v=r.updatedAt||r.createdAt;const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):v?new Date(v):null;return d&&!isNaN(d.getTime())&&(!best||d>best)?d:best},null);
+ $('consumableLastUpdate').textContent='Last update: '+(latest?consumableDate(latest):'—');
  const body=$('consumableBody');body.innerHTML='';
- if(!rows.length){body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:25px">No consumable records yet.</td></tr>';return}
- rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.quantity??0)+'</td><td>PCS</td><td>'+esc(r.note||'—')+'</td><td></td>';
- const action=tr.lastElementChild,edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openConsumableForm(r.id);action.append(edit);
- if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeConsumable(r.id);action.append(del)}body.append(tr)});
+ if(!rows.length){body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:25px">No consumable records yet.</td></tr>';return}
+ rows.forEach((r,i)=>{
+  const tr=document.createElement('tr'),images=[...(r.photos||[]),...(r.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'))];
+  tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.name)+'</b></td><td></td><td>'+esc(r.quantity??0)+'</td><td>PCS</td><td>'+esc(r.note||'—')+'</td><td></td>';
+  const photoCell=tr.children[2];
+  if(images.length){const first=images[0],im=document.createElement('img');im.className='thumb';im.alt='Consumable photo';if(typeof first==='string')im.src=first;else getAttachmentBlobUrl(first).then(url=>im.src=url).catch(()=>im.alt='Photo unavailable');im.onclick=async()=>{try{const urls=await Promise.all(images.map(item=>typeof item==='string'?item:getAttachmentBlobUrl(item)));openPhotos(urls)}catch(err){alert('Photo gagal dibuka: '+err.message)}};photoCell.append(im);const count=document.createElement('small');count.className='muted';count.textContent=images.length+' photo(s)';photoCell.append(count)}else photoCell.textContent='—';
+  const action=tr.lastElementChild,edit=document.createElement('button');edit.className='btn';edit.textContent='Edit';edit.onclick=()=>openConsumableForm(r.id);action.append(edit);
+  if(role==='owner'){const del=document.createElement('button');del.className='btn danger';del.textContent='Remove';del.onclick=()=>removeConsumable(r.id);action.append(del)}
+  body.append(tr);
+ });
 }
 async function removeConsumable(id){if(role!=='owner'||!confirm('Remove this consumable record permanently?'))return;try{await deleteDoc(companyDoc('consumables',id));await window.workstationLogActivity?.('inventory_deleted','Deleted consumable record',{recordId:id});await loadConsumables()}catch(err){alert('Remove gagal: '+err.message)}}
 $('consumableSearch').oninput=renderConsumables;
