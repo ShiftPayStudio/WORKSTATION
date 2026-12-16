@@ -606,7 +606,7 @@ async function openPhotoManager(record,kind){
   for(const [type,index,item] of [...items.inline.map((v,i)=>['inline',i,v]),...items.files.map((v,i)=>['file',i,v])]){
    const card=make('div','width:116px;max-width:calc(33.333% - 7px);min-width:92px;position:relative;border:1px solid #67716a;border-radius:12px;padding:5px;background:#0a100d');
    const im=make('img','display:block;width:100%;height:104px;object-fit:cover;border-radius:8px;background:#050806;cursor:zoom-in');
-   im.alt='Equipment photo';try{im.src=await loadPhoto(item,type)}catch(err){im.alt='Photo unavailable: '+(err.message||'Load failed');im.style.opacity='.35'}
+   im.alt='Equipment photo';im.loading='lazy';loadPhoto(item,type).then(url=>{im.src=url}).catch(err=>{im.alt='Photo unavailable: '+(err.message||'Load failed');im.style.opacity='.35'});
    im.onclick=()=>{if(im.src&&im.complete&&im.naturalWidth)showZoom(im.src)};
    const del=make('button','width:100%;margin-top:5px;min-height:32px;border:1px solid #a34c4c;border-radius:9px;background:#351918;color:#ffd0cb;font-size:12px;font-weight:750','Delete');del.type='button';
    del.onclick=async()=>{
@@ -634,7 +634,7 @@ async function openPhotoManager(record,kind){
     const inputId='photoManagerUpload';let input=$(inputId);
     if(!input){input=document.createElement('input');input.id=inputId;input.type='file';input.multiple=true;input.hidden=true;document.body.append(input)}
     const transfer=new DataTransfer();[...picker.files].forEach(file=>transfer.items.add(file));input.files=transfer.files;
-    const uploaded=await uploadAttachments('equipment-movement',record.id,inputId);
+    const uploaded=await uploadAttachments('equipment-movement',record.id,inputId,(done,total)=>{add.textContent='Uploading '+done+'/'+total+'…'});
     const cur=latest(),next=[...(cur[items.attachmentField]||[]),...uploaded];
     await updateDoc(companyDoc('equipment_records',record.id),{[items.attachmentField]:next,updatedAt:serverTimestamp()});
     record[items.attachmentField]=next;const pos=records.findIndex(x=>x.id===record.id);if(pos>=0)records[pos][items.attachmentField]=next;
