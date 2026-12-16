@@ -423,7 +423,7 @@ function renderRecords(){
   const issueImageAttachments=(r.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
   const returnImageAttachments=(r.returnAttachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
   const isReturned=r.returnStatus==='returned'||!!r.returnedAt;
-  const showPhotoCategory=async(kind)=>{try{const inline=kind==='issued'?(r.photos||[]):(r.returnPhotos||[]);const files=kind==='issued'?issueImageAttachments:returnImageAttachments;const remote=await Promise.all(files.map(getAttachmentBlobUrl));const all=[...inline,...remote];if(!all.length)return alert('No '+(kind==='issued'?'issued':'returned')+' photos saved for this record.');openPhotos(all,kind==='issued'?'ISSUED PHOTOS · BEFORE HANDOVER':'RETURNED PHOTOS · AFTER HANDOVER')}catch(err){alert('Photo could not be opened: '+err.message)}};
+  const showPhotoCategory=kind=>openPhotoManager(r,kind);
   const issueCount=(r.photos||[]).length+issueImageAttachments.length;
   const returnCount=(r.returnPhotos||[]).length+returnImageAttachments.length;
   const returnedDetails=isReturned&&r.returnDateTime?' · '+esc(fmt(r.returnDateTime)):'';
@@ -431,8 +431,16 @@ function renderRecords(){
   tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>RETURN STATUS</span><b>'+(isReturned?'RETURNED'+returnedDetails:'NOT RETURNED')+'</b>'+receivedBy+'</div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';
   ['NO.','DATE & BORROWER','PHOTO','LIST','EDIT / REMOVE'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));
   const pc=tr.children[2];
-  const photoGroups=document.createElement('div');photoGroups.style.display='grid';photoGroups.style.gap='6px';
-  [['ISSUED',issueCount,'issued'],['RETURNED',returnCount,'returned']].forEach(([label,count,kind])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label+' · '+count+' photo(s)';b.disabled=count===0;b.style.fontSize='11px';b.onclick=()=>showPhotoCategory(kind);photoGroups.append(b)});
+  const photoGroups=document.createElement('div');photoGroups.style.display='grid';photoGroups.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';photoGroups.style.gap='7px';
+  [['ISSUED',issueCount,'issued',r.photos||[],issueImageAttachments],['RETURNED',returnCount,'returned',r.returnPhotos||[],returnImageAttachments]].forEach(([label,count,kind,inline,files])=>{
+   const group=document.createElement('button');group.type='button';group.className='btn';group.style.cssText='padding:5px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px';
+   const heading=document.createElement('b');heading.textContent=label+' · '+count;heading.style.cssText='font-size:10px;color:var(--gold2)';group.append(heading);
+   const strip=document.createElement('span');strip.style.cssText='display:flex;gap:4px;overflow:hidden;width:100%;min-height:42px';
+   inline.slice(0,2).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=label+' photo';im.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:6px;flex:0 0 42px';strip.append(im)});
+   files.slice(0,2).forEach(file=>{const im=document.createElement('img');im.alt=label+' photo';im.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:6px;flex:0 0 42px';im.dataset.attachmentThumb=file.url||'';strip.append(im);getAttachmentBlobUrl(file).then(url=>{im.src=url}).catch(()=>{im.alt='Photo unavailable'})});
+   if(!count){const empty=document.createElement('small');empty.textContent='No photos';empty.style.color='var(--muted)';strip.append(empty)}
+   group.append(strip);group.onclick=()=>showPhotoCategory(kind);photoGroups.append(group);
+  });
   pc.append(photoGroups);
   const ac=tr.children[4],edit=document.createElement('button');
   edit.className='btn';edit.textContent='Edit';edit.style.marginRight='5px';edit.onclick=()=>editRecord(r);ac.append(edit);
@@ -443,6 +451,61 @@ function renderRecords(){
  });
 }
 $('searchRecords').oninput=renderRecords;
+async function openPhotoManager(record,kind){
+ const isIssued=kind==='issued',field=isIssued?'photos':'returnPhotos',attachmentField=isIssued?'attachments':'returnAttachments';
+ const title=isIssued?'ISSUED PHOTOS · BEFORE HANDOVER':'RETURNED PHOTOS · AFTER HANDOVER';
+ const inline=[...(record[field]||[])],files=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
+ const box=$('modalPhotos');$('modalPhotosTitle').textContent=title;box.innerHTML='';
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px';
+ const render=async()=>{
+  grid.innerHTML='';
+  const currentInline=[...(record[field]||[])],currentFiles=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
+  for(const [type,index,item] of [...currentInline.map((src,i)=>['inline',i,src]),...currentFiles.map((file,i)=>['file',i,file])]){
+   const card=document.createElement('div');card.style.cssText='position:relative;min-width:0;border:1px solid var(--line);border-radius:10px;padding:5px';
+   const im=document.createElement('img');im.style.cssText='width:100%;height:125px;object-fit:cover;border-radius:7px;background:#080d0a';
+   if(type==='inline')im.src=item;else{im.alt=item.fileName||'Photo';try{im.src=await getAttachmentBlobUrl(item)}catch{im.alt='Could not load photo'}}
+   const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Remove';del.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:11px';
+   del.onclick=async()=>{
+    if(!activeMember()||!confirm('Remove this photo from this equipment record?'))return;
+    del.disabled=true;
+    try{
+     const latest=records.find(x=>x.id===record.id)||record;
+     const nextInline=[...(latest[field]||[])],nextFiles=[...(latest[attachmentField]||[])];
+     if(type==='inline')nextInline.splice(index,1);else{const target=currentFiles[index];const at=nextFiles.findIndex(x=>x.id&&x.id===target.id);if(at>=0)nextFiles.splice(at,1)}
+     await updateDoc(companyDoc('equipment_records',record.id),{[field]:nextInline,[attachmentField]:nextFiles,updatedAt:serverTimestamp()});
+     record[field]=nextInline;record[attachmentField]=nextFiles;
+     const pos=records.findIndex(x=>x.id===record.id);if(pos>=0){records[pos][field]=nextInline;records[pos][attachmentField]=nextFiles}
+     await window.workstationLogActivity?.('movement_photo_removed','Removed '+kind+' photo from equipment movement',{recordId:record.id});
+     renderRecords();await render();
+    }catch(err){alert('Photo could not be removed: '+err.message);del.disabled=false}
+   };
+   card.append(im,del);grid.append(card);
+  }
+  if(!currentInline.length&&!currentFiles.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No photos in this section yet.';grid.append(empty)}
+ };
+ await render();box.append(grid);
+ const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px';
+ const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic';picker.multiple=true;picker.style.cssText='max-width:100%;font-size:12px';
+ const add=document.createElement('button');add.type='button';add.className='btn primary';add.textContent='＋ Add photos';
+ add.onclick=async()=>{
+  if(!picker.files?.length)return alert('Choose one or more photos first.');
+  add.disabled=true;add.textContent='Uploading…';
+  try{
+   const inputId='photoManagerUpload';let input=$(inputId);
+   if(!input){input=document.createElement('input');input.id=inputId;input.type='file';input.multiple=true;input.hidden=true;document.body.append(input)}
+   const transfer=new DataTransfer();[...picker.files].forEach(file=>transfer.items.add(file));input.files=transfer.files;
+   const uploaded=await uploadAttachments('equipment-movement',record.id,inputId);
+   const latest=records.find(x=>x.id===record.id)||record;
+   const next=[...(latest[attachmentField]||[]),...uploaded];
+   await updateDoc(companyDoc('equipment_records',record.id),{[attachmentField]:next,updatedAt:serverTimestamp()});
+   record[attachmentField]=next;const pos=records.findIndex(x=>x.id===record.id);if(pos>=0)records[pos][attachmentField]=next;
+   picker.value='';renderRecords();await render();
+  }catch(err){alert('Upload failed: '+err.message)}
+  finally{add.disabled=false;add.textContent='＋ Add photos'}
+ };
+ controls.append(picker,add);box.append(controls);
+ $('imageModal').classList.add('show');
+}
 function openPhotos(photos,title='Equipment Photos'){$('modalPhotosTitle').textContent=title;$('modalPhotos').innerHTML='';(photos||[]).forEach(src=>{const im=document.createElement('img');im.src=src;$('modalPhotos').append(im)});$('imageModal').classList.add('show')}
 function localDateTime(value){if(!value)return '';const d=value?.toDate?value.toDate():new Date(value);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function editRecord(r){editingId=r.id;oldPhotos=[...(r.photos||[])];selectedFiles=[];oldReturnPhotos=[...(r.returnPhotos||[])];selectedReturnFiles=[];$('borrowDate').value=r.borrowDate||'';$('borrower').value=r.borrower||'';$('expectedReturnDate').value=r.expectedReturnDate||'';$('returnStatus').value=(r.returnStatus==='returned'||r.returnedAt)?'returned':'not_returned';$('returnDateTime').value=r.returnDateTime||localDateTime(r.returnedAt);$('returnedByName').value=r.returnedByName||'';syncReturnFields(false);$('deliveryDate').value=r.deliveryDate||'';$('sender').value=r.sender||'';$('toolsList').innerHTML='';(r.tools||[]).forEach(addTool);if(!r.tools?.length)addTool();$('photos').value='';$('returnPhotos').value='';renderPreviews();renderReturnPreviews();$('saveBtn').textContent='Update Record';showPage('movementPage')}
