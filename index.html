@@ -452,59 +452,109 @@ function renderRecords(){
 }
 $('searchRecords').oninput=renderRecords;
 async function openPhotoManager(record,kind){
- const isIssued=kind==='issued',field=isIssued?'photos':'returnPhotos',attachmentField=isIssued?'attachments':'returnAttachments';
- const title=isIssued?'ISSUED PHOTOS · BEFORE HANDOVER':'RETURNED PHOTOS · AFTER HANDOVER';
- const inline=[...(record[field]||[])],files=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
- const box=$('modalPhotos');$('modalPhotosTitle').textContent=title;box.innerHTML='';
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;max-height:min(62vh,560px);overflow-y:auto;padding:4px 3px 10px;align-content:start';
- const render=async()=>{
-  grid.innerHTML='';
-  const currentInline=[...(record[field]||[])],currentFiles=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
-  for(const [type,index,item] of [...currentInline.map((src,i)=>['inline',i,src]),...currentFiles.map((file,i)=>['file',i,file])]){
-   const card=document.createElement('div');card.style.cssText='position:relative;min-width:0;border:1px solid var(--line);border-radius:11px;padding:7px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:6px';
-   const im=document.createElement('img');im.alt=type==='file'?(item.fileName||'Equipment photo'):'Equipment photo';im.loading='lazy';im.style.cssText='display:block;width:100%;height:148px;object-fit:contain;border-radius:8px;background:#080d0a';
-   if(type==='inline')im.src=item;else{try{im.src=await getAttachmentBlobUrl(item)}catch(error){im.alt='Could not load photo: '+(error.message||'Unknown error');im.title=im.alt;im.style.opacity='.35'}}
-   const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Remove';del.style.cssText='width:100%;margin-top:2px;padding:7px;font-size:11px;min-height:34px';
+ const box=$('modalPhotos'),modal=$('imageModal'),modalBox=box.parentElement;
+ const oldTitle=$('modalPhotosTitle'),oldClose=modalBox.querySelector(':scope > button');
+ oldTitle.style.display='none';
+ modalBox.style.cssText='background:#101713;border:1px solid #b9923c;border-radius:22px;padding:18px;width:min(100%,720px);max-height:92vh;overflow:auto;box-shadow:0 18px 60px #000b';
+ oldClose.style.cssText='width:100%;margin-top:16px;border:1px solid #7e8580;border-radius:18px;padding:13px;background:#171d1a;color:#f5f5f5;font-size:16px;font-weight:800';
+ box.innerHTML='';
+ const latest=()=>records.find(x=>x.id===record.id)||record;
+ const make=(tag,css,textValue)=>{const el=document.createElement(tag);if(css)el.style.cssText=css;if(textValue!==undefined)el.textContent=textValue;return el};
+ const header=make('div','display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px');
+ const heading=make('h2','margin:0;color:var(--gold2);font-size:clamp(20px,4vw,27px);font-weight:850','📷  Equipment Photos');
+ const x=make('button','width:42px;height:42px;flex:0 0 42px;border:1px solid #b9923c;border-radius:50%;background:#0b100d;color:#f4d77f;font-size:27px;line-height:1','×');x.type='button';x.onclick=()=>modal.classList.remove('show');
+ header.append(heading,x);box.append(header);
+ const section=(label,subtitle,kind,color)=>make('section','border:1px solid #8b6b2b;border-radius:17px;padding:13px;margin:0 0 14px;background:linear-gradient(145deg,#121a16,#0d1310)');
+ const loadPhoto=async(item,type)=>{
+  if(type==='inline')return item;
+  return await getAttachmentBlobUrl(item);
+ };
+ const photoItems=(r,kind)=>{
+  const issued=kind==='issued',inline=[...(r[issued?'photos':'returnPhotos']||[])];
+  const files=[...(r[issued?'attachments':'returnAttachments']||[])].filter(a=>String(a.mimeType||'').startsWith('image/'));
+  return {inline,files,field:issued?'photos':'returnPhotos',attachmentField:issued?'attachments':'returnAttachments'};
+ };
+ const showZoom=src=>{
+  const layer=make('div','position:fixed;inset:0;z-index:10050;background:#000e;display:flex;align-items:center;justify-content:center;padding:16px');
+  const wrap=make('div','width:min(100%,760px);max-height:94vh;position:relative;background:#101713;border:1px solid #b9923c;border-radius:16px;padding:12px');
+  const close=make('button','display:block;margin-left:auto;border:1px solid #b9923c;border-radius:50%;width:38px;height:38px;background:#111;color:#f4d77f;font-size:24px','×');close.onclick=()=>layer.remove();
+  const image=make('img','display:block;width:100%;max-height:82vh;object-fit:contain;margin:8px auto 0;border-radius:10px');image.src=src;
+  wrap.append(close,image);layer.append(wrap);layer.onclick=e=>{if(e.target===layer)layer.remove()};document.body.append(layer);
+ };
+ const makeSection=async(kind)=>{
+  const issued=kind==='issued',r=latest(),items=photoItems(r,kind),count=items.inline.length+items.files.length;
+  const panel=section();
+  const top=make('div','display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px');
+  const left=make('div','display:flex;align-items:center;gap:9px;min-width:0');
+  const dot=make('span','width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:'+(issued?'#197a35':'#1454a4')+';color:white;font-size:19px',issued?'✓':'↶');
+  const label=make('b','font-size:clamp(13px,3vw,17px);color:#f5f5f5;line-height:1.25',issued?'ISSUED PHOTOS · BEFORE HANDOVER':'RETURNED PHOTOS · AFTER HANDOVER');
+  left.append(dot,label);
+  const badge=make('span','white-space:nowrap;border-radius:20px;padding:6px 10px;background:'+(issued?'#16852d':'#1764c5')+';color:white;font-size:12px;font-weight:800',count+' Photo'+(count===1?'':'s'));
+  top.append(left,badge);panel.append(top);
+  const gallery=make('div','display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;min-height:0');
+  for(const [type,index,item] of [...items.inline.map((v,i)=>['inline',i,v]),...items.files.map((v,i)=>['file',i,v])]){
+   const card=make('div','width:116px;max-width:calc(33.333% - 7px);min-width:92px;position:relative;border:1px solid #67716a;border-radius:12px;padding:5px;background:#0a100d');
+   const im=make('img','display:block;width:100%;height:104px;object-fit:cover;border-radius:8px;background:#050806;cursor:zoom-in');
+   im.alt='Equipment photo';try{im.src=await loadPhoto(item,type)}catch(err){im.alt='Photo unavailable: '+(err.message||'Load failed');im.style.opacity='.35'}
+   im.onclick=()=>{if(im.src&&im.complete&&im.naturalWidth)showZoom(im.src)};
+   const del=make('button','width:100%;margin-top:5px;min-height:32px;border:1px solid #a34c4c;border-radius:9px;background:#351918;color:#ffd0cb;font-size:12px;font-weight:750','Delete');del.type='button';
    del.onclick=async()=>{
     if(!activeMember()||!confirm('Remove this photo from this equipment record?'))return;
     del.disabled=true;
     try{
-     const latest=records.find(x=>x.id===record.id)||record;
-     const nextInline=[...(latest[field]||[])],nextFiles=[...(latest[attachmentField]||[])];
-     if(type==='inline')nextInline.splice(index,1);else{const target=currentFiles[index];const at=nextFiles.findIndex(x=>x.id&&x.id===target.id);if(at>=0)nextFiles.splice(at,1)}
-     await updateDoc(companyDoc('equipment_records',record.id),{[field]:nextInline,[attachmentField]:nextFiles,updatedAt:serverTimestamp()});
-     record[field]=nextInline;record[attachmentField]=nextFiles;
-     const pos=records.findIndex(x=>x.id===record.id);if(pos>=0){records[pos][field]=nextInline;records[pos][attachmentField]=nextFiles}
+     const cur=latest(),now=photoItems(cur,kind),nextInline=[...now.inline],nextFiles=[...(cur[now.attachmentField]||[])];
+     if(type==='inline')nextInline.splice(index,1);else{const target=now.files[index];const at=nextFiles.findIndex(x=>x.id&&x.id===target.id);if(at>=0)nextFiles.splice(at,1)}
+     await updateDoc(companyDoc('equipment_records',record.id),{[now.field]:nextInline,[now.attachmentField]:nextFiles,updatedAt:serverTimestamp()});
+     record[now.field]=nextInline;record[now.attachmentField]=nextFiles;
+     const pos=records.findIndex(x=>x.id===record.id);if(pos>=0){records[pos][now.field]=nextInline;records[pos][now.attachmentField]=nextFiles}
      await window.workstationLogActivity?.('movement_photo_removed','Removed '+kind+' photo from equipment movement',{recordId:record.id});
-     renderRecords();await render();
+     renderRecords();await renderAll();
     }catch(err){alert('Photo could not be removed: '+err.message);del.disabled=false}
    };
-   card.append(im,del);grid.append(card);
+   card.append(im,del);gallery.append(card);
   }
-  if(!currentInline.length&&!currentFiles.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No photos in this section yet.';grid.append(empty)}
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic';picker.multiple=true;picker.hidden=true;
+  const add=make('button','width:116px;max-width:calc(33.333% - 7px);min-width:92px;min-height:145px;border:1.5px dashed #c6a447;border-radius:12px;background:#171d19;color:#f2cf65;font-size:14px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px','＋\nAdd Photo');add.type='button';add.style.whiteSpace='pre-line';
+  add.onclick=()=>picker.click();
+  picker.onchange=async()=>{
+   if(!picker.files?.length)return;
+   add.disabled=true;add.textContent='Uploading…';
+   try{
+    const inputId='photoManagerUpload';let input=$(inputId);
+    if(!input){input=document.createElement('input');input.id=inputId;input.type='file';input.multiple=true;input.hidden=true;document.body.append(input)}
+    const transfer=new DataTransfer();[...picker.files].forEach(file=>transfer.items.add(file));input.files=transfer.files;
+    const uploaded=await uploadAttachments('equipment-movement',record.id,inputId);
+    const cur=latest(),next=[...(cur[items.attachmentField]||[]),...uploaded];
+    await updateDoc(companyDoc('equipment_records',record.id),{[items.attachmentField]:next,updatedAt:serverTimestamp()});
+    record[items.attachmentField]=next;const pos=records.findIndex(x=>x.id===record.id);if(pos>=0)records[pos][items.attachmentField]=next;
+    picker.value='';renderRecords();await renderAll();
+   }catch(err){alert('Upload failed: '+err.message);add.disabled=false;add.textContent='＋ Add Photo'}
+  };
+  gallery.append(add,picker);
+  if(!count){const empty=make('div','width:100%;padding:16px 10px;border:1px dashed #626c65;border-radius:13px;text-align:center;color:#aeb6b0;background:#111714;margin-bottom:8px');empty.innerHTML='<div style="font-size:32px;line-height:1.3">▧</div><b style="display:block;margin:4px 0">No '+(issued?'issued':'returned')+' photos yet</b><span style="font-size:12px">Add photos '+(issued?'before':'after')+' handover</span>';gallery.prepend(empty)}
+  panel.append(gallery);return panel;
  };
- await render();box.append(grid);
- const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px';
- const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp,image/heic,.jpg,.jpeg,.png,.webp,.heic';picker.multiple=true;picker.style.cssText='max-width:100%;font-size:12px';
- const add=document.createElement('button');add.type='button';add.className='btn primary';add.textContent='＋ Add photos';
- add.onclick=async()=>{
-  if(!picker.files?.length)return alert('Choose one or more photos first.');
-  add.disabled=true;add.textContent='Uploading…';
-  try{
-   const inputId='photoManagerUpload';let input=$(inputId);
-   if(!input){input=document.createElement('input');input.id=inputId;input.type='file';input.multiple=true;input.hidden=true;document.body.append(input)}
-   const transfer=new DataTransfer();[...picker.files].forEach(file=>transfer.items.add(file));input.files=transfer.files;
-   const uploaded=await uploadAttachments('equipment-movement',record.id,inputId);
-   const latest=records.find(x=>x.id===record.id)||record;
-   const next=[...(latest[attachmentField]||[]),...uploaded];
-   await updateDoc(companyDoc('equipment_records',record.id),{[attachmentField]:next,updatedAt:serverTimestamp()});
-   record[attachmentField]=next;const pos=records.findIndex(x=>x.id===record.id);if(pos>=0)records[pos][attachmentField]=next;
-   picker.value='';renderRecords();await render();
-  }catch(err){alert('Upload failed: '+err.message)}
-  finally{add.disabled=false;add.textContent='＋ Add photos'}
+ const renderAll=async()=>{
+  box.querySelectorAll('.photo-main,.photo-section').forEach(el=>el.remove());
+  const r=latest(),issued=photoItems(r,'issued');
+  const firstInline=issued.inline[0],firstFile=issued.files[0];
+  const main=make('section','border:1px solid #8b6b2b;border-radius:17px;padding:13px;margin:0 0 14px;background:linear-gradient(145deg,#121a16,#0d1310)');
+  main.className='photo-main';
+  const top=make('div','display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px');
+  top.append(make('b','color:#f5f5f5;font-size:clamp(14px,3.4vw,18px)','📷  Original / Main Photo'),make('span','border-radius:18px;padding:5px 9px;background:#f1cf45;color:#17130a;font-size:11px;font-weight:850','Cover Image'));
+  main.append(top);
+  const hero=make('img','display:block;width:100%;height:clamp(180px,43vh,340px);object-fit:contain;border-radius:11px;background:#070b09;cursor:zoom-in');
+  hero.alt='Original equipment photo';
+  try{if(firstInline)hero.src=firstInline;else if(firstFile)hero.src=await loadPhoto(firstFile,'file');else hero.hidden=true}catch(err){hero.alt='Original photo unavailable: '+(err.message||'Load failed');hero.hidden=true}
+  hero.onclick=()=>{if(hero.src&&hero.naturalWidth)showZoom(hero.src)};
+  if(!firstInline&&!firstFile){const empty=make('div','padding:24px 10px;text-align:center;color:#aeb6b0;border:1px dashed #626c65;border-radius:12px','No original photo available');main.append(empty)}
+  else main.append(hero);
+  box.append(main);
+  const issuedPanel=await makeSection('issued');issuedPanel.classList.add('photo-section');box.append(issuedPanel);
+  const returnedPanel=await makeSection('returned');returnedPanel.classList.add('photo-section');box.append(returnedPanel);
  };
- controls.append(picker,add);box.append(controls);
- $('imageModal').classList.add('show');
+ await renderAll();
+ modal.classList.add('show');
 }
 function openPhotos(photos,title='Equipment Photos'){$('modalPhotosTitle').textContent=title;$('modalPhotos').innerHTML='';(photos||[]).forEach(src=>{const im=document.createElement('img');im.src=src;$('modalPhotos').append(im)});$('imageModal').classList.add('show')}
 function localDateTime(value){if(!value)return '';const d=value?.toDate?value.toDate():new Date(value);if(!Number.isFinite(d.getTime()))return '';return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
