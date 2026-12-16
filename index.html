@@ -452,7 +452,7 @@ async function loadInspectionRecords(){
 function renderInspectionRows(){
  const q=$('inspectionSearch').value.trim().toLowerCase();
  const list=inspectionRows.filter(r=>[r.toolName,r.inspectorName,r.unit,r.inspectionDate,r.nextInspection].join(' ').toLowerCase().includes(q));
- const today=new Date().toISOString().slice(0,10),overdue=inspectionRows.filter(r=>r.nextInspection&&r.nextInspection<today).length;
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),overdue=inspectionRows.filter(r=>r.nextInspection&&r.nextInspection<today).length;
  $('inspectionCount').textContent=inspectionRows.length;$('inspectionOverdueCount').textContent=overdue;
  const body=$('inspectionBody');body.innerHTML='';
  if(!list.length){body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:25px">No inspection records yet.</td></tr>';return}
