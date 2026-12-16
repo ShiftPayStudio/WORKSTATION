@@ -435,9 +435,9 @@ function renderRecords(){
   [['ISSUED',issueCount,'issued',r.photos||[],issueImageAttachments],['RETURNED',returnCount,'returned',r.returnPhotos||[],returnImageAttachments]].forEach(([label,count,kind,inline,files])=>{
    const group=document.createElement('button');group.type='button';group.className='btn';group.style.cssText='padding:5px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px';
    const heading=document.createElement('b');heading.textContent=label+' · '+count;heading.style.cssText='font-size:10px;color:var(--gold2)';group.append(heading);
-   const strip=document.createElement('span');strip.style.cssText='display:flex;gap:4px;overflow:hidden;width:100%;min-height:42px';
-   inline.slice(0,2).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=label+' photo';im.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:6px;flex:0 0 42px';strip.append(im)});
-   files.slice(0,2).forEach(file=>{const im=document.createElement('img');im.alt=label+' photo';im.style.cssText='width:42px;height:42px;object-fit:cover;border-radius:6px;flex:0 0 42px';im.dataset.attachmentThumb=file.url||'';strip.append(im);getAttachmentBlobUrl(file).then(url=>{im.src=url}).catch(()=>{im.alt='Photo unavailable'})});
+   const strip=document.createElement('span');strip.style.cssText='display:flex;gap:5px;overflow:hidden;width:100%;min-height:54px';
+   inline.slice(0,2).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=label+' photo';im.style.cssText='width:54px;height:54px;object-fit:cover;border-radius:7px;flex:0 0 54px;background:#080d0a';strip.append(im)});
+   files.slice(0,2).forEach(file=>{const im=document.createElement('img');im.alt=label+' photo';im.style.cssText='width:54px;height:54px;object-fit:cover;border-radius:7px;flex:0 0 54px;background:#080d0a';im.dataset.attachmentThumb=file.url||'';strip.append(im);getAttachmentBlobUrl(file).then(url=>{im.src=url}).catch(()=>{im.alt='Photo unavailable'})});
    if(!count){const empty=document.createElement('small');empty.textContent='No photos';empty.style.color='var(--muted)';strip.append(empty)}
    group.append(strip);group.onclick=()=>showPhotoCategory(kind);photoGroups.append(group);
   });
@@ -456,15 +456,15 @@ async function openPhotoManager(record,kind){
  const title=isIssued?'ISSUED PHOTOS · BEFORE HANDOVER':'RETURNED PHOTOS · AFTER HANDOVER';
  const inline=[...(record[field]||[])],files=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
  const box=$('modalPhotos');$('modalPhotosTitle').textContent=title;box.innerHTML='';
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px';
+ const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;max-height:min(62vh,560px);overflow-y:auto;padding:4px 3px 10px;align-content:start';
  const render=async()=>{
   grid.innerHTML='';
   const currentInline=[...(record[field]||[])],currentFiles=(record[attachmentField]||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
   for(const [type,index,item] of [...currentInline.map((src,i)=>['inline',i,src]),...currentFiles.map((file,i)=>['file',i,file])]){
-   const card=document.createElement('div');card.style.cssText='position:relative;min-width:0;border:1px solid var(--line);border-radius:10px;padding:5px';
-   const im=document.createElement('img');im.style.cssText='width:100%;height:125px;object-fit:cover;border-radius:7px;background:#080d0a';
-   if(type==='inline')im.src=item;else{im.alt=item.fileName||'Photo';try{im.src=await getAttachmentBlobUrl(item)}catch{im.alt='Could not load photo'}}
-   const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Remove';del.style.cssText='width:100%;margin-top:5px;padding:7px;font-size:11px';
+   const card=document.createElement('div');card.style.cssText='position:relative;min-width:0;border:1px solid var(--line);border-radius:11px;padding:7px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:6px';
+   const im=document.createElement('img');im.alt=type==='file'?(item.fileName||'Equipment photo'):'Equipment photo';im.loading='lazy';im.style.cssText='display:block;width:100%;height:148px;object-fit:contain;border-radius:8px;background:#080d0a';
+   if(type==='inline')im.src=item;else{try{im.src=await getAttachmentBlobUrl(item)}catch(error){im.alt='Could not load photo: '+(error.message||'Unknown error');im.title=im.alt;im.style.opacity='.35'}}
+   const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Remove';del.style.cssText='width:100%;margin-top:2px;padding:7px;font-size:11px;min-height:34px';
    del.onclick=async()=>{
     if(!activeMember()||!confirm('Remove this photo from this equipment record?'))return;
     del.disabled=true;
