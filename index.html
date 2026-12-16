@@ -550,7 +550,9 @@ async function openPhotoManager(record,kind){
   panel.dataset.photoKind=kind;
   panel.append(content);return panel;
  };
+ let photoRenderVersion=0;
  const renderAll=async()=>{
+  const renderVersion=++photoRenderVersion;
   box.querySelectorAll('.photo-main,.photo-section').forEach(el=>el.remove());
   const r=latest(),issued=photoItems(r,'issued');
   const firstInline=issued.inline[0],firstFile=issued.files[0];
@@ -562,12 +564,17 @@ async function openPhotoManager(record,kind){
   const hero=make('img','display:block;width:100%;height:clamp(180px,43vh,340px);object-fit:contain;border-radius:11px;background:#070b09;cursor:zoom-in');
   hero.alt='Original equipment photo';
   try{if(firstInline)hero.src=firstInline;else if(firstFile)hero.src=await loadPhoto(firstFile,'file');else hero.hidden=true}catch(err){hero.alt='Original photo unavailable: '+(err.message||'Load failed');hero.hidden=true}
+  if(renderVersion!==photoRenderVersion)return;
   hero.onclick=()=>{if(hero.src&&hero.naturalWidth)showZoom(hero.src)};
   if(!firstInline&&!firstFile){const empty=make('div','padding:24px 10px;text-align:center;color:#aeb6b0;border:1px dashed #626c65;border-radius:12px','No original photo available');main.append(empty)}
   else main.append(hero);
   box.append(main);
-  const issuedPanel=await makeSection('issued');issuedPanel.classList.add('photo-section');box.append(issuedPanel);
-  const returnedPanel=await makeSection('returned');returnedPanel.classList.add('photo-section');box.append(returnedPanel);
+  const issuedPanel=await makeSection('issued');
+  if(renderVersion!==photoRenderVersion)return;
+  issuedPanel.classList.add('photo-section');box.append(issuedPanel);
+  const returnedPanel=await makeSection('returned');
+  if(renderVersion!==photoRenderVersion)return;
+  returnedPanel.classList.add('photo-section');box.append(returnedPanel);
  };
  await renderAll();
  modal.classList.add('show');
