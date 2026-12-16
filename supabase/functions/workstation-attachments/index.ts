@@ -154,19 +154,19 @@ Deno.serve(async (request: Request) => {
       const [, module, recordId, fileId] = match;
       if (!ALLOWED_MODULES.has(module)) return json({ error: "Invalid attachment module." }, 400, origin);
       let storagePath = objectPath(user.companyId, module, recordId, fileId);
-      let { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(storagePath, 60);
+      let { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(storagePath, 1800);
       // The owner may have uploaded evidence before the account was linked to a company.
       // Keep those legacy objects readable without granting other members cross-company access.
       if ((error || !data?.signedUrl) && user.uid === ROOT_OWNER_UID) {
         const legacyPath = objectPath("root-" + ROOT_OWNER_UID, module, recordId, fileId);
         if (legacyPath !== storagePath) {
-          const legacy = await supabase.storage.from(BUCKET).createSignedUrl(legacyPath, 60);
+          const legacy = await supabase.storage.from(BUCKET).createSignedUrl(legacyPath, 1800);
           data = legacy.data;
           error = legacy.error;
         }
       }
       if (error || !data?.signedUrl) return json({ error: "Attachment not found or access denied." }, 404, origin);
-      return json({ signedUrl: data.signedUrl, expiresIn: 60 }, 200, origin);
+      return json({ signedUrl: data.signedUrl, expiresIn: 1800 }, 200, origin);
     }
     return json({ error: "Not found." }, 404, origin);
   } catch (error) {
