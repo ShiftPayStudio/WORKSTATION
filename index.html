@@ -431,17 +431,14 @@ function renderRecords(){
   tr.innerHTML='<td><b>'+String(i+1).padStart(3,'0')+'</b></td><td><div class="movement-detail"><span>DATE & BORROWER</span><b>'+fmt(r.borrowDate)+' @ '+esc(r.borrower)+'</b></div><div class="movement-detail"><span>RETURN STATUS</span><b>'+(isReturned?'RETURNED'+returnedDetails:'NOT RETURNED')+'</b>'+receivedBy+'</div></td><td></td><td>'+((r.tools||[]).map((t,j)=>(j+1)+'. '+esc(t)).join('<br>'))+'</td><td></td>';
   ['NO.','DATE & BORROWER','PHOTO','LIST','EDIT / REMOVE'].forEach((label,j)=>tr.children[j].setAttribute('data-label',label));
   const pc=tr.children[2];
-  const photoGroups=document.createElement('div');photoGroups.style.display='grid';photoGroups.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';photoGroups.style.gap='7px';
-  [['ISSUED',issueCount,'issued',r.photos||[],issueImageAttachments],['RETURNED',returnCount,'returned',r.returnPhotos||[],returnImageAttachments]].forEach(([label,count,kind,inline,files])=>{
-   const group=document.createElement('button');group.type='button';group.className='btn';group.style.cssText='padding:5px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px';
-   const heading=document.createElement('b');heading.textContent=label+' · '+count;heading.style.cssText='font-size:10px;color:var(--gold2)';group.append(heading);
-   const strip=document.createElement('span');strip.style.cssText='display:flex;gap:5px;overflow:hidden;width:100%;min-height:54px';
-   inline.slice(0,2).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=label+' photo';im.style.cssText='width:54px;height:54px;object-fit:cover;border-radius:7px;flex:0 0 54px;background:#080d0a';strip.append(im)});
-   files.slice(0,2).forEach(file=>{const im=document.createElement('img');im.alt=label+' photo';im.style.cssText='width:54px;height:54px;object-fit:cover;border-radius:7px;flex:0 0 54px;background:#080d0a';im.dataset.attachmentThumb=file.url||'';strip.append(im);getAttachmentBlobUrl(file).then(url=>{im.src=url}).catch(()=>{im.alt='Photo unavailable'})});
-   if(!count){const empty=document.createElement('small');empty.textContent='No photos';empty.style.color='var(--muted)';strip.append(empty)}
-   group.append(strip);group.onclick=()=>showPhotoCategory(kind);photoGroups.append(group);
-  });
-  pc.append(photoGroups);
+  const photoButton=document.createElement('button');photoButton.type='button';photoButton.className='btn';
+  photoButton.style.cssText='padding:7px;min-width:0;width:100%;max-width:92px;text-align:left;display:flex;flex-direction:column;gap:5px;align-items:stretch';
+  const photoHeading=document.createElement('b');photoHeading.textContent='ISSUED · '+issueCount;photoHeading.style.cssText='font-size:10px;color:var(--gold2);white-space:nowrap';
+  const photoStrip=document.createElement('span');photoStrip.style.cssText='display:flex;gap:4px;overflow:hidden;width:100%;min-height:58px';
+  (r.photos||[]).slice(0,1).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt='Issued equipment photo';im.style.cssText='width:100%;height:58px;object-fit:cover;border-radius:7px;background:#080d0a';photoStrip.append(im)});
+  issueImageAttachments.slice(0,1).forEach(file=>{const im=document.createElement('img');im.alt='Issued equipment photo';im.style.cssText='width:100%;height:58px;object-fit:cover;border-radius:7px;background:#080d0a';im.dataset.attachmentThumb=file.url||'';photoStrip.append(im);getAttachmentBlobUrl(file).then(url=>{im.src=url}).catch(()=>{im.alt='Photo unavailable'})});
+  if(!issueCount){const empty=document.createElement('small');empty.textContent=returnCount?'Tap to view photos':'No photo';empty.style.cssText='color:var(--muted);font-size:11px';photoStrip.append(empty)}
+  photoButton.append(photoHeading,photoStrip);photoButton.onclick=()=>showPhotoCategory('issued');pc.append(photoButton);
   const ac=tr.children[4],edit=document.createElement('button');
   edit.className='btn';edit.textContent='Edit';edit.style.marginRight='5px';edit.onclick=()=>editRecord(r);ac.append(edit);
   if(role==='owner'){
