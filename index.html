@@ -968,11 +968,14 @@ async function shareAllAssets(){
    ...tools.map(r=>({id:'tools_'+r.id,data:r})),
    ...measurement.map(r=>({id:'measurement_'+r.id,data:r}))
   ];
-  for(let i=0;i<entries.length;i+=400){
+  for(let i=0;i<entries.length;i+=100){
    const batch=writeBatch(db);
-   entries.slice(i,i+400).forEach(({id,data:r})=>batch.set(shareRecordDoc(shareRef.id,id,currentCompanyId),{
-    type:r.type,name:r.name||'',quantity:r.quantity||1,equipmentList:r.equipmentList||[],serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',range:r.range||'',calibrationDate:r.calibrationDate||'',dueDate:r.dueDate||'',photos:r.photos||[]
+   const prepared=await Promise.all(entries.slice(i,i+100).map(async({id,data:r})=>{
+    const imageAttachments=(r.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
+    const sharedAttachmentUrls=await Promise.all(imageAttachments.map(createSharedAttachmentUrl));
+    return {id,data:{type:r.type,name:r.name||'',quantity:r.quantity||1,equipmentList:r.equipmentList||[],serial:r.serial||'',model:r.model||'',brand:r.brand||'',condition:r.condition||'',range:r.range||'',calibrationDate:r.calibrationDate||'',dueDate:r.dueDate||'',photos:[...(r.photos||[]),...sharedAttachmentUrls]}};
    }));
+   prepared.forEach(({id,data})=>batch.set(shareRecordDoc(shareRef.id,id,currentCompanyId),data));
    await batch.commit();
   }
   const link=location.origin+location.pathname+'?'+(currentCompanyId?'company='+encodeURIComponent(currentCompanyId)+'&':'')+'share='+shareRef.id;
