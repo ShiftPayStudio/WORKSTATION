@@ -908,9 +908,9 @@ function checkCalibrationNotifications(){
 $('enableCalibrationNotifications').onclick=enableCalibrationNotifications;
 function renderAssetTable(type){
  const rows=assetRows.filter(r=>r.type===type).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
- const q=$(type+'Search').value.trim().toLowerCase(),list=rows.filter(r=>{const searchable=[r.name,r.serial,r.model,r.brand,r.range,r.condition,r.calibrationDate,r.dueDate].filter(v=>v!==null&&v!==undefined).join(' ').toLowerCase();return !q||searchable.includes(q)});
+ const q=$(type+'Search').value.trim().toLowerCase(),list=rows.filter(r=>{const searchable=[r.name,r.quantity,r.serial,r.model,r.brand,r.range,r.condition,r.calibrationDate,r.dueDate].filter(v=>v!==null&&v!==undefined).join(' ').toLowerCase();return !q||searchable.includes(q)});
  $(type+'Count').textContent=rows.length;const body=$(type+'AssetBody');body.innerHTML='';
- if(!list.length){body.innerHTML='<tr><td colspan="'+(type==='measurement'?10:8)+'" style="text-align:center;padding:25px">No records yet.</td></tr>';return}
+ if(!list.length){body.innerHTML='<tr><td colspan="'+(type==='measurement'?10:type==='tools'?4:8)+'" style="text-align:center;padding:25px">No records yet.</td></tr>';return}
  list.forEach((r,i)=>{
   const tr=document.createElement('tr'),photo=r.photos?.[0],imageAttachments=(r.attachments||[]).filter(a=>String(a.mimeType||'').startsWith('image/'));
   if(type==='tools')tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>1. '+esc(r.name)+' × '+esc(String(Math.max(1,Number(r.quantity)||1)))+'</b></td><td></td><td></td>';else if(type==='special')tr.innerHTML='<td>'+String(i+1).padStart(3,'0')+'</td><td><b>'+esc(r.name)+'</b></td><td></td><td>'+esc(r.serial||'—')+'</td><td>'+esc(r.model||'—')+'</td><td>'+esc(r.brand||'—')+'</td><td>'+esc(r.condition||'—')+'</td><td></td>';
