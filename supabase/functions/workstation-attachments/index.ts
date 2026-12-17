@@ -149,6 +149,26 @@ Deno.serve(async (request: Request) => {
       }, 200, origin);
     }
 
+    const shareMatch = url.pathname.match(/\/share-file\/([a-zA-Z0-9_-]{1,100})\/([a-zA-Z0-9_-]{1,100})\/([0-9a-f-]{36})$/i);
+    if (request.method === "POST" && shareMatch) {
+      const [, module, recordId, fileId] = shareMatch;
+      if (!ALLOWED_MODULES.has(module)) return json({ error: "Invalid attachment module." }, 400, origin);
+      const expirySeconds = 31536000;
+      let storagePath = objectPath(user.companyId, module, recordId, fileId);
+      let { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(storagePath, expirySeconds);
+      // Preserve access to the owner's legacy files while keeping all other users company-scoped.
+      if ((error || !data?.signedUrl) && user.uid === ROOT_OWNER_UID) {
+        const legacyPath = objectPath("root-" + ROOT_OWNER_UID, module, recordId, fileId);
+        if (legacyPath !== storagePath) {
+          const legacy = await supabase.storage.from(BUCKET).createSignedUrl(legacyPath, expirySeconds);
+          data = legacy.data;
+          error = legacy.error;
+        }
+      }
+      if (error || !data?.signedUrl) return json({ error: "Attachment not found or access denied." }, 404, origin);
+      return json({ signedUrl: data.signedUrl, expiresIn: expirySeconds }, 200, origin);
+    }
+
     const match = url.pathname.match(/\/file\/([a-zA-Z0-9_-]{1,100})\/([a-zA-Z0-9_-]{1,100})\/([0-9a-f-]{36})$/i);
     if (request.method === "GET" && match) {
       const [, module, recordId, fileId] = match;
