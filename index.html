@@ -346,7 +346,7 @@ function openConsumableForm(id=null){
 }
 function closeConsumableForm(){$('consumableForm').hidden=true;$('consumableForm').reset();$('consumablePhotosPreview').innerHTML='';$('consumableExistingPhotos').innerHTML='';consumableEditingId=null}
 $('consumablePhotos').onchange=()=>{const preview=$('consumablePhotosPreview');preview.innerHTML='';[...$('consumablePhotos').files].forEach(file=>{const im=document.createElement('img');im.className='thumb';im.alt=file.name;im.src=URL.createObjectURL(file);preview.append(im)})}
-window.openConsumableForm=openConsumableForm;window.closeConsumableForm=closeConsumableForm;
+window.openConsumableForm=openConsumableForm;window.closeConsumableForm=closeConsumableForm;window.saveConsumable=saveConsumable;
 async function saveConsumable(event){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
  const quantity=Number($('consumableQuantity').value);
