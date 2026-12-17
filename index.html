@@ -841,7 +841,7 @@ async function canCreateBasicItem(){
 }
 async function saveAsset(event,type){
  event.preventDefault();if(!activeMember())return alert('Sila login semula.');
- const keys=type==='measurement'?['Name','Serial','Model','Brand','Range','Condition','CalibrationDate','DueDate']:(type==='tools'?['Name','Quantity','Serial','Model','Brand','Condition']:['Name','Serial','Model','Brand','Condition']);
+ const keys=type==='measurement'?['Name','Serial','Model','Brand','Range','Condition','CalibrationDate','DueDate']:(type==='tools'?['Name','Quantity','Serial','Model','Brand','Condition','EquipmentList']:['Name','Serial','Model','Brand','Condition']);
  const id=assetEditing[type],previous=id?assetRows.find(x=>x.id===id):null;
  const data={type,photos:[...assetOldPhotos[type]],attachments:[...(previous?.attachments||[])],updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
  keys.forEach(k=>data[k.charAt(0).toLowerCase()+k.slice(1)]=$(type+k).value.trim());
